@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منه.. قلبي كتب لك 💌 | يوسف</title>
+  <meta name="description" content="صفحة حب صغيرة كتبها يوسف لمنه" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #180c12;
+      --bg-2: #2a101b;
+      --plum: #5d2138;
+      --rose: #e8899f;
+      --rose-soft: #ffd3de;
+      --gold: #f5c87b;
+      --cream: #fff7ef;
+      --ink: #3a2029;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Cairo", "Tahoma", sans-serif;
+      background:
+        radial-gradient(ellipse at 15% 10%, rgba(232, 137, 159, .14), transparent 45%),
+        radial-gradient(ellipse at 85% 80%, rgba(245, 200, 123, .10), transparent 45%),
+        linear-gradient(160deg, var(--bg), var(--bg-2) 60%, var(--bg));
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.9;
+    }
+
+    /* قلوب طايرة في الخلفية */
+    .hearts-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .heart {
+      position: absolute; bottom: -60px;
+      color: var(--rose); opacity: 0;
+      animation: floatUp linear infinite;
+      font-size: 18px;
+      filter: drop-shadow(0 0 8px rgba(232,137,159,.5));
+    }
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(0deg) scale(.7); opacity: 0; }
+      12%  { opacity: .55; }
+      85%  { opacity: .35; }
+      100% { transform: translateY(-115vh) rotate(35deg) scale(1.15); opacity: 0; }
+    }
+
+    .wrap { position: relative; z-index: 1; max-width: 900px; margin: auto; padding: 0 20px; }
+
+    /* الهيدر */
+    header {
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      padding: 70px 20px 90px;
+    }
+    .eyebrow {
+      font-size: 14px; letter-spacing: 3px; color: var(--gold);
+      border: 1px solid rgba(245,200,123,.4); border-radius: 999px;
+      padding: 7px 20px; margin-bottom: 26px;
+      animation: fadeDown 1s ease both;
+    }
+    .hero-name {
+      font-family: "Amiri", serif; font-size: clamp(72px, 16vw, 150px);
+      line-height: 1; color: var(--rose-soft);
+      text-shadow: 0 0 35px rgba(232,137,159,.45);
+      animation: fadeDown 1.1s .15s ease both;
+    }
+    .hero-from {
+      font-family: "Amiri", serif; font-size: clamp(26px, 5vw, 42px);
+      color: var(--gold); margin-top: 6px;
+      animation: fadeDown 1.1s .3s ease both;
+    }
+    .hero-line {
+      margin-top: 26px; font-size: clamp(17px, 3vw, 22px);
+      color: rgba(255,247,239,.85); max-width: 580px;
+      animation: fadeDown 1.1s .45s ease both;
+    }
+    .hero-line b { color: var(--rose-soft); font-weight: 700; }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: none; } }
+
+    .cta {
+      margin-top: 38px; display: inline-flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, var(--rose), #c65f7c);
+      color: #2a0d17; font-weight: 800; font-size: 17px;
+      padding: 15px 34px; border: 0; border-radius: 999px; cursor: pointer;
+      text-decoration: none; font-family: inherit; box-shadow: 0 12px 35px rgba(232,137,159,.3);
+      transition: transform .25s ease, box-shadow .25s ease;
+      animation: fadeDown 1.1s .6s ease both;
+    }
+    .cta:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 18px 45px rgba(232,137,159,.45); }
+    .scroll-hint {
+      margin-top: auto; padding-top: 60px; font-size: 13px; color: rgba(255,247,239,.5);
+      animation: bob 2s ease-in-out infinite;
+    }
+    @keyframes bob { 50% { transform: translateY(9px); } }
+
+    /* الأقسام */
+    section { padding: 90px 0; }
+    .section-title {
+      font-family: "Amiri", serif; font-size: clamp(34px, 6vw, 54px);
+      color: var(--gold); text-align: center; margin-bottom: 12px;
+    }
+    .section-sub { text-align: center; color: rgba(255,247,239,.6); margin-bottom: 46px; font-size: 15px; }
+
+    /* كلام القلب */
+    .letter {
+      background: linear-gradient(145deg, #fffaf4, #ffefe6);
+      color: var(--ink); border-radius: 22px; padding: clamp(28px, 5vw, 55px);
+      box-shadow: 0 25px 70px rgba(0,0,0,.35);
+      position: relative; overflow: hidden;
+      border: 1px solid rgba(245,200,123,.5);
+    }
+    .letter::before {
+      content: "❦"; position: absolute; top: -35px; left: 25px;
+      font-size: 150px; color: rgba(198,95,124,.06);
+    }
+    .letter p { font-size: clamp(17px, 2.6vw, 20px); margin-bottom: 20px; min-height: 1.9em; }
+    .letter p:last-of-type { margin-bottom: 0; }
+    .letter .highlight { color: #a33f5f; font-weight: 700; }
+    .sign {
+      margin-top: 34px; text-align: left; font-family: "Amiri", serif;
+      font-size: 30px; color: #a33f5f;
+    }
+    .sign small { display: block; font-family: "Cairo", sans-serif; font-size: 13px; color: #8a6b73; }
+
+    /* أسباب الحب */
+    .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; }
+    .card {
+      background: rgba(255,247,239,.055); border: 1px solid rgba(232,137,159,.22);
+      border-radius: 18px; padding: 26px 22px; backdrop-filter: blur(6px);
+      transition: transform .3s ease, border-color .3s ease, background .3s ease;
+    }
+    .card:hover { transform: translateY(-8px); border-color: var(--rose); background: rgba(232,137,159,.1); }
+    .card .icon { font-size: 32px; display: block; margin-bottom: 12px; }
+    .card h3 { font-size: 18px; color: var(--rose-soft); margin-bottom: 6px; }
+    .card p { font-size: 14px; color: rgba(255,247,239,.72); line-height: 1.8; }
+
+    /* سطر الوعود الحلوة */
+    .promise-strip {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+    }
+    .promise-strip span {
+      background: rgba(245,200,123,.09); border: 1px solid rgba(245,200,123,.28);
+      color: var(--cream); border-radius: 999px; padding: 11px 22px; font-size: 15px;
+      transition: transform .25s ease, background .25s ease;
+    }
+    .promise-strip span:hover { transform: translateY(-5px); background: rgba(245,200,123,.18); }
+
+    /* صندوق السؤال */
+    .choice-box {
+      text-align: center; background: rgba(93,33,56,.45);
+      border: 1px solid rgba(245,200,123,.28); border-radius: 26px;
+      padding: clamp(35px, 6vw, 65px); position: relative; overflow: hidden;
+    }
+    .choice-q { font-family: "Amiri", serif; font-size: clamp(28px, 5vw, 44px); color: var(--rose-soft); margin-bottom: 10px; }
+    .choice-hint { color: rgba(255,247,239,.65); margin-bottom: 34px; font-size: 15px; }
+    .buttons { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; position: relative; height: 72px; align-items: center; }
+    .btn {
+      border: 0; border-radius: 999px; padding: 15px 36px; font-size: 17px; font-weight: 800;
+      font-family: inherit; cursor: pointer; transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .btn-yes { background: linear-gradient(135deg, #f5c87b, #e8899f); color: #2a0d17; box-shadow: 0 10px 30px rgba(245,200,123,.3); }
+    .btn-yes:hover { transform: scale(1.07); }
+    .btn-no { background: rgba(255,247,239,.1); color: var(--cream); border: 1px solid rgba(255,247,239,.25); }
+
+    /* التهاني */
+    .celebrate {
+      position: fixed; inset: 0; z-index: 20; display: none;
+      align-items: center; justify-content: center; text-align: center;
+      background: rgba(24,12,18,.92); padding: 24px;
+    }
+    .celebrate.show { display: flex; animation: fadeIn .5s ease both; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .celebrate-card {
+      background: linear-gradient(145deg, #fffaf4, #ffe9ec); color: var(--ink);
+      border-radius: 26px; padding: clamp(30px, 6vw, 55px); max-width: 520px;
+      box-shadow: 0 25px 80px rgba(232,137,159,.3); position: relative; z-index: 2;
+      animation: pop .6s cubic-bezier(.2,1.4,.4,1) both;
+    }
+    @keyframes pop { from { transform: scale(.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .celebrate-card h2 { font-family: "Amiri", serif; font-size: clamp(34px, 7vw, 54px); color: #a33f5f; margin-bottom: 14px; }
+    .celebrate-card p { font-size: 17px; margin-bottom: 8px; }
+    .celebrate-card .em { font-size: 48px; margin-bottom: 10px; }
+    .close-btn { margin-top: 24px; background: none; border: 0; color: #a33f5f; font-weight: 700; cursor: pointer; text-decoration: underline; font-family: inherit; font-size: 15px; }
+    .confetti { position: fixed; top: -30px; z-index: 21; pointer-events: none; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: .2; } }
+
+    /* الباب اللي بيدخلها جوه القلب */
+    body.locked { overflow: hidden; }
+    main[hidden] { display: none !important; }
+
+    .entry-gate {
+      position: fixed; inset: 0; z-index: 30; overflow: hidden;
+      visibility: hidden; pointer-events: none;
+    }
+    .entry-gate.active { visibility: visible; pointer-events: auto; }
+    .gate-door {
+      position: absolute; top: 0; bottom: 0; width: 50.5%;
+      background: radial-gradient(circle at 50% 45%, rgba(232,137,159,.18), transparent 60%), linear-gradient(160deg, var(--bg), var(--plum));
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .85s cubic-bezier(.65,.02,.25,1);
+    }
+    .gate-door.left  { left: 0;  transform: translateX(-101%); border-left: 1px solid rgba(245,200,123,.25); }
+    .gate-door.right { right: 0; transform: translateX(101%);  border-right: 1px solid rgba(245,200,123,.25); }
+    .entry-gate.closing .gate-door { transform: translateX(0); }
+    .entry-gate.open .gate-door.left  { transform: translateX(-101%); }
+    .entry-gate.open .gate-door.right { transform: translateX(101%); }
+    .gate-heart {
+      font-size: clamp(60px, 13vw, 110px);
+      filter: drop-shadow(0 0 25px rgba(232,137,159,.6));
+      animation: heartbeat 1.1s ease-in-out infinite;
+    }
+    @keyframes heartbeat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.14); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+    .gate-label {
+      position: absolute; z-index: 2; top: 50%; right: 50%; transform: translate(50%, 90px);
+      color: var(--rose-soft); font-size: clamp(16px, 3vw, 22px); white-space: nowrap;
+      opacity: 0; transition: opacity .5s ease .35s;
+    }
+    .entry-gate.closing .gate-label { opacity: 1; }
+    .entry-gate.open .gate-label { opacity: 0; transition: opacity .3s ease; }
+
+    .back-home {
+      position: fixed; left: 18px; bottom: 18px; z-index: 10;
+      background: rgba(24,12,18,.7); border: 1px solid rgba(245,200,123,.35);
+      color: var(--gold); border-radius: 999px; padding: 9px 18px;
+      font-family: inherit; font-size: 13px; cursor: pointer;
+      opacity: 0; pointer-events: none; transition: opacity .4s ease, transform .4s ease;
+      transform: translateY(10px); backdrop-filter: blur(8px);
+    }
+    body.entered .back-home { opacity: 1; pointer-events: auto; transform: none; }
+
+    footer { text-align: center; padding: 45px 20px 60px; color: rgba(255,247,239,.5); font-size: 14px; }
+    footer b { color: var(--rose-soft); }
+
+    /* ظهور الأقسام عند التمرير */
+    .reveal { opacity: 0; transform: translateY(35px); transition: opacity .8s ease, transform .8s ease; }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body class="locked">
+
+  <div class="hearts-bg" id="heartsBg" aria-hidden="true"></div>
+
+  <header>
+    <div class="wrap">
+      <div class="eyebrow">💌 صفحة كتبها قلبي لكِ</div>
+      <h1 class="hero-name">منه</h1>
+      <div class="hero-from">من يوسف ✨</div>
+      <p class="hero-line">
+        كل ما بفتح عيني.. بلاقي اسمك في بالي. <br />
+        <b>عايزك تعرفي إني بحبك أكتر من اللي بقوله</b>، وإن الدنيا أحلى بكتير بوجودك.
+      </p>
+      <button type="button" class="cta" id="enterBtn">خدي جولة في قلبي 💗</button>
+      <div class="scroll-hint">دوسي على الزرار.. الباب مستنيكِ 🤍</div>
+    </div>
+  </header>
+
+  <main class="wrap" id="mainContent" hidden>
+
+    <!-- ========== كلام القلب: عدّل الكلام هنا لو حابب ========== -->
+    <section id="heart">
+      <h2 class="section-title reveal">من قلبي لكِ</h2>
+      <p class="section-sub reveal">كلمات مش مكتوبة على عجل.. مكتوبة و أنا بفكر فيكِ</p>
+
+      <div class="letter reveal" id="letterCard">
+        <p data-line>منه..</p>
+        <p data-line>لو سألوني إيه أحلى حاجة حصلت لي في عمري، هقول من غير تفكير: يوم عرفتكِ. مش لأنكِ حاجة مثالية.. لا، لأنكِ أنتِ، بضحكتكِ اللي بتسبق كلامكِ، وبقلبكِ اللي بيخلّي كل حاجة حوالينا أحلى.</p>
+        <p data-line>بحبكِ في الصبح لما بصحى وألاقي رسايلكِ على الأنستا، و بحبكِ بالليل لما بنسهر و الكلام ما بيخلص. بحبكِ لما بتغضبي، و بحبكِ أكتر لما بترجعي تضحكي.</p>
+        <p data-line><span class="highlight">وضحكتكِ الحلوة.. دي حاجة مخصوصة عندي في قلبي. صوتها بيخلّي الدنيا كلها تهون، ولو يومي كان تقيل، كفاية أسمعها منكِ مرة وأنا كدة تمام. ضحكتكِ عندي أجمل مزيكا في الوجود 🎶</span></p>
+        <p data-line>في عينيكِ فيه حاجة ما بعرفش أسمّيها.. بس بترتاح لها روحي. وفي صوتكِ فيه دفا بيخليني أنسى أي تعب. و على بُعد أي مسافة، انتِ أقرب حاجة لقلبي.</p>
+        <p data-line><span class="highlight">أنا مش بحبكِ بس.. أنا متعود عليكِ. متعود على وجودكِ في يومي، على اسمكِ في الأنستا، على ضحكتكِ اللي بترن في بالي في أي وقت.</span></p>
+        <p data-line>وكل يوم بقول لنفسي: "يوسف، إنت محظوظ لأن منه موجودة".. ودي حقيقة مش مبالغة.</p>
+        <p data-line><span class="highlight">بحبكِ أكتر من أمس، وأقل من بكرة. وده وعد مش كلام بس.</span></p>
+        <div class="sign">يوسف <small>Always yours 💗</small></div>
+      </div>
+    </section>
+
+    <!-- ========== أسباب الحب: عدّلها بسهولة ========== -->
+    <section>
+      <h2 class="section-title reveal">حاجات بحبها فيكِ</h2>
+      <p class="section-sub reveal">تفاصيل صغيرة.. بس عندي كبيرة قوي</p>
+      <div class="reasons">
+        <div class="card reveal"><span class="icon">☕</span><h3>ضحكتك الصبح</h3><p>اللي بتخلّي حتى يومي المزنجم يبدأ صح.</p></div>
+        <div class="card reveal"><span class="icon">🌙</span><h3>سهرنا مع بعض</h3><p>الكلام اللي ما بينتهيش، والصمت اللي كان أجمل منه.</p></div>
+        <div class="card reveal"><span class="icon">🎧</span><h3>ذوقك في الأغاني</h3><p>حتى لو قلتي "تاني".. أنا هقول "أكيد".</p></div>
+        <div class="card reveal"><span class="icon">🫶</span><h3>قلبك الطيب</h3><p>بتحسي بلي حواليكِ قبل ما حد يقول حاجة.. وده اللي خلاني أثق فيكِ.</p></div>
+        <div class="card reveal"><span class="icon">🌿</span><h3>هدوئك الحلو</h3><p>بتعلّميني أهدى وأحسّن كلامي من غير ما تقولي حاجة.</p></div>
+        <div class="card reveal"><span class="icon">📱</span><h3>رسايلك الصغيرة</h3><p>"وصلت؟".. "اكلت؟".. كلمات بسيطة بس بتطمنّي طول اليوم.</p></div>
+      </div>
+    </section>
+
+    <!-- ========== كلمات حلوة ========== -->
+    <section>
+      <h2 class="section-title reveal">وعدكِ</h2>
+      <p class="section-sub reveal">خليني أقولها في سطر واحد..</p>
+      <div class="promise-strip reveal">
+        <span>🌸 هفضل أختاركِ كل يوم</span>
+        <span>💫 هسمعكِ قبل ما أرد</span>
+        <span>🫶 هخليكِ دايمًا أولويتي</span>
+        <span>✨ هفرح بصغائرنا زي الكبار</span>
+        <span>💗 وهحبكِ.. أكتر وأكتر</span>
+      </div>
+    </section>
+
+    <!-- ========== زرار الحب ========== -->
+    <section>
+      <div class="choice-box reveal">
+        <h2 class="choice-q">طب.. تحبيني زي ما بحبك؟ 🥺</h2>
+        <p class="choice-hint">الزرار التاني بيهرب شوية.. بس جرّبي 😉</p>
+        <div class="buttons" id="buttonsArea">
+          <button class="btn btn-yes" id="btnYes">آه، بحبك ❤️</button>
+          <button class="btn btn-no" id="btnNo">لأ 😜</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>موقع صغير.. من قلب كبير 💗 <br /><b>يوسف ❤️ منه</b> — <span id="year"></span></footer>
+
+  <!-- الباب: بيفتح ويدخلها جوّه -->
+  <div class="entry-gate" id="entryGate" aria-hidden="true">
+    <div class="gate-door left"><span class="gate-heart">💗</span></div>
+    <div class="gate-door right"><span class="gate-heart">💗</span></div>
+    <div class="gate-label">بنفتح لك قلبي.. استعدي 🤍</div>
+  </div>
+
+  <button type="button" class="back-home" id="backHome">↑ البداية</button>
+
+  <!-- شاشة التهاني -->
+  <div class="celebrate" id="celebrate" role="dialog" aria-modal="true" aria-label="إجابة الحب">
+    <div class="celebrate-card">
+      <div class="em">🎉💖🥹</div>
+      <h2>أنا عارف! 😌💗</h2>
+      <p>وقلبي كان متأكد قبل ما تضغطي.. بس فرحت شهر كدة!</p>
+      <p style="color:#a33f5f;font-weight:700;">يوسف ❤️ منه.. ل الأبد 🤍</p>
+      <button class="close-btn" id="closeCelebrate">أقفل وأقرأ تاني 😊</button>
+    </div>
+  </div>
+
+  <script>
+    // ===== تاريخ السنة =====
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // ===== قلوب الخلفية =====
+    const heartsBg = document.getElementById('heartsBg');
+    const heartSymbols = ['❤', '💕', '💗', '♥', '💖'];
+    function spawnHeart() {
+      const h = document.createElement('span');
+      h.className = 'heart';
+      h.textContent = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+      h.style.left = Math.random() * 100 + '%';
+      h.style.fontSize = (12 + Math.random() * 20) + 'px';
+      h.style.animationDuration = (9 + Math.random() * 11) + 's';
+      h.style.animationDelay = (-Math.random() * 8) + 's';
+      heartsBg.appendChild(h);
+      setTimeout(() => h.remove(), 22000);
+    }
+    for (let i = 0; i < 22; i++) spawnHeart();
+    setInterval(spawnHeart, 900);
+
+    // ===== ظهور العناصر عند التمرير =====
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((e, i) => {
+        if (e.isIntersecting) {
+          setTimeout(() => e.target.classList.add('visible'), i * 90);
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // ===== كتابة سطور الرسالة =====
+    const lines = document.querySelectorAll('#letterCard [data-line]');
+    const letterCard = document.getElementById('letterCard');
+    lines.forEach(l => l.style.opacity = '0');
+    let letterStarted = false;
+    function startLetter() {
+      if (letterStarted) return;
+      letterStarted = true;
+      lines.forEach((line, i) => {
+        setTimeout(() => {
+          line.style.transition = 'opacity .8s ease, transform .8s ease';
+          line.style.transform = 'translateY(10px)';
+          line.style.opacity = '1';
+          requestAnimationFrame(() => line.style.transform = 'none');
+        }, 350 + i * 480);
+      });
+    }
+    const letterObserver = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) { startLetter(); letterObserver.disconnect(); }
+    }, { threshold: 0.25 });
+
+    // ===== الدخول إلى جوّه القلب =====
+    const gate = document.getElementById('entryGate');
+    const main = document.getElementById('mainContent');
+    const heartSection = document.getElementById('heart');
+    let entered = false;
+
+    document.getElementById('enterBtn').addEventListener('click', () => {
+      if (entered) return;
+      entered = true;
+      gate.classList.add('active');
+      requestAnimationFrame(() => requestAnimationFrame(() => gate.classList.add('closing')));
+
+      setTimeout(() => {
+        main.hidden = false;
+        document.body.classList.remove('locked');
+        heartSection.scrollIntoView({ behavior: 'auto', block: 'start' });
+        document.body.classList.add('entered');
+        gate.classList.remove('closing');
+        gate.classList.add('open');
+        document.querySelectorAll('#heart .reveal').forEach(el => el.classList.add('visible'));
+        letterObserver.observe(letterCard);
+      }, 900);
+
+      setTimeout(() => gate.classList.remove('active', 'open'), 2000);
+    });
+
+    document.getElementById('backHome').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // ===== زرار "لأ" اللي بيهرب =====
+    const btnNo = document.getElementById('btnNo');
+    let escapeCount = 0;
+    const noTexts = ['لأ 😜', 'جدًّا؟ 😢', 'جرّبي التاني 🥺', 'هروب! 🏃‍♀️', 'آه.. كدة ظلمتيني 😭'];
+    function moveNo() {
+      escapeCount++;
+      btnNo.textContent = noTexts[Math.min(escapeCount - 1, noTexts.length - 1)];
+      const area = document.getElementById('buttonsArea').getBoundingClientRect();
+      const b = btnNo.getBoundingClientRect();
+      const maxX = Math.max(20, area.width / 2 - b.width / 2);
+      const x = (Math.random() * 2 - 1) * maxX * 1.4;
+      const y = (Math.random() * 2 - 1) * 28;
+      btnNo.style.transform = `translate(${x}px, ${y}px)`;
+    }
+    btnNo.addEventListener('mouseenter', moveNo);
+    btnNo.addEventListener('focus', moveNo);
+    btnNo.addEventListener('click', (e) => { e.preventDefault(); moveNo(); });
+
+    // ===== زرار "آه" + احتفال =====
+    const celebrate = document.getElementById('celebrate');
+    document.getElementById('btnYes').addEventListener('click', () => {
+      celebrate.classList.add('show');
+      const conf = ['💖','❤️','🎉','✨','💕','🌸','🥹','💗'];
+      for (let i = 0; i < 70; i++) {
+        const c = document.createElement('span');
+        c.className = 'confetti';
+        c.textContent = conf[Math.floor(Math.random() * conf.length)];
+        c.style.left = Math.random() * 100 + '%';
+        c.style.fontSize = (16 + Math.random() * 22) + 'px';
+        c.style.animationDuration = (2.8 + Math.random() * 2.5) + 's';
+        c.style.animationDelay = (Math.random() * 1.2) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 6500);
+      }
+    });
+    document.getElementById('closeCelebrate').addEventListener('click', () => celebrate.classList.remove('show'));
+    celebrate.addEventListener('click', (e) => { if (e.target === celebrate) celebrate.classList.remove('show'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') celebrate.classList.remove('show'); });
+  </script>
+</body>
+</html>
