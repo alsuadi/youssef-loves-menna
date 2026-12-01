@@ -94,6 +94,54 @@
       animation: fadeDown 1.1s .6s ease both;
     }
     .cta:hover { transform: translateY(-4px) scale(1.03); box-shadow: 0 18px 45px rgba(232,137,159,.45); }
+    .cta-ghost {
+      background: transparent; color: var(--rose-soft); border: 1px solid rgba(232,137,159,.55);
+      box-shadow: none;
+    }
+    .cta-ghost:hover { background: rgba(232,137,159,.12); box-shadow: 0 10px 30px rgba(232,137,159,.15); }
+    .hero-actions { margin-top: 38px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; animation: fadeDown 1.1s .6s ease both; }
+    .hero-actions .cta { margin-top: 0; animation: none; }
+
+    /* رسالة حب منبثقة */
+    .love-modal {
+      position: fixed; inset: 0; z-index: 25; display: none;
+      align-items: center; justify-content: center; padding: 20px;
+      background: rgba(24,12,18,.72); backdrop-filter: blur(8px);
+    }
+    .love-modal.show { display: flex; animation: fadeIn .45s ease both; }
+    .love-modal-card {
+      width: min(680px, 100%); max-height: min(86vh, 760px); overflow: auto;
+      background: linear-gradient(160deg, #fffaf5 0%, #ffeef2 55%, #fff5e8 100%);
+      color: var(--ink); border-radius: 28px; padding: clamp(26px, 5vw, 48px);
+      box-shadow: 0 30px 90px rgba(232,137,159,.28), 0 0 0 1px rgba(245,200,123,.45);
+      position: relative; animation: pop .55s cubic-bezier(.2,1.3,.4,1) both;
+    }
+    .love-modal-card::-webkit-scrollbar { width: 8px; }
+    .love-modal-card::-webkit-scrollbar-thumb { background: rgba(163,63,95,.25); border-radius: 99px; }
+    .love-modal-close {
+      position: sticky; top: 0; float: left; margin: -8px 0 0 -8px;
+      width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+      background: rgba(163,63,95,.08); color: #a33f5f; font-size: 20px; line-height: 1;
+    }
+    .love-modal-close:hover { background: rgba(163,63,95,.16); }
+    .love-badge {
+      display: inline-block; font-size: 12px; letter-spacing: 2px; color: #a33f5f;
+      border: 1px solid rgba(163,63,95,.25); border-radius: 999px; padding: 6px 14px; margin-bottom: 14px;
+    }
+    .love-modal-card h2 {
+      font-family: "Amiri", serif; font-size: clamp(32px, 6vw, 52px); color: #a33f5f;
+      line-height: 1.3; margin-bottom: 18px;
+    }
+    .love-modal-card p { font-size: clamp(16px, 2.4vw, 19px); margin-bottom: 16px; line-height: 2; }
+    .love-modal-card p:last-of-type { margin-bottom: 0; }
+    .love-modal-card .hl { color: #a33f5f; font-weight: 700; }
+    .love-kisses {
+      margin: 22px 0; padding: 18px 20px; border-radius: 18px;
+      background: rgba(232,137,159,.09); border: 1px dashed rgba(163,63,95,.25);
+      text-align: center; font-size: 17px; color: #7a3a4e;
+    }
+    .love-sign { margin-top: 28px; text-align: left; font-family: "Amiri", serif; font-size: 28px; color: #a33f5f; }
+    .love-sign small { display: block; font-family: "Cairo", sans-serif; font-size: 13px; color: #8a6b73; margin-top: 2px; }
     .scroll-hint {
       margin-top: auto; padding-top: 60px; font-size: 13px; color: rgba(255,247,239,.5);
       animation: bob 2s ease-in-out infinite;
@@ -261,7 +309,10 @@
         كل ما بفتح عيني.. بلاقي اسمك في بالي. <br />
         <b>عايزك تعرفي إني بحبك أكتر من اللي بقوله</b>، وإن الدنيا أحلى بكتير بوجودك.
       </p>
-      <button type="button" class="cta" id="enterBtn">خدي جولة في قلبي 💗</button>
+      <div class="hero-actions">
+        <button type="button" class="cta" id="enterBtn">خدي جولة في قلبي 💗</button>
+        <button type="button" class="cta cta-ghost" id="openLoveMsg">رسالة مخصوص ليكِ 💌</button>
+      </div>
       <div class="scroll-hint">دوسي على الزرار.. الباب مستنيكِ 🤍</div>
     </div>
   </header>
@@ -337,6 +388,22 @@
   </div>
 
   <button type="button" class="back-home" id="backHome">↑ البداية</button>
+
+  <!-- رسالة الحب المنبثقة -->
+  <div class="love-modal" id="loveModal" role="dialog" aria-modal="true" aria-label="رسالة حب من يوسف">
+    <div class="love-modal-card">
+      <button type="button" class="love-modal-close" id="closeLoveMsg" aria-label="إغلاق">×</button>
+      <div class="love-badge">💌 رسالة من قلبي</div>
+      <h2>منه.. يا أجمل حاجة في حياتي</h2>
+      <p>أنا مش عارف أبدأ منين، لأن كل ما أفكر فيكِ الكلام بيزيد مش بيقل. بس خليني أقولك حاجة واحدة أكيدة: <span class="hl">أنا بحبك حب ما يتوصفش</span>، حب بيكبر كل يوم من غير ما يستأذن.</p>
+      <p>بحب ضحكتكِ الحلوة اللي بتنور يومي كله.. الضحكة اللي أول ما أسمعها بحس إن الدنيا بقت أخف، وإن أي همّ كان في قلبي طار. ضحكتكِ دي مش مجرد صوت، دي أحلى حاجة في يومي، وبتخليني أقول لنفسي "الحمد لله إن منه في حياتي".</p>
+      <div class="love-kisses">وبحب البوسة بتاعتكِ اللي بتخلّيني أنسى نفسي.. <br><span class="hl">دي بتطمنّي، وبتحسّسني إني في أحلى مكان في الدنيا 🤍</span></div>
+      <p>وبحب إنك دايمًا <span class="hl">بتشجعيني</span> وتقفّي جمبي. في كل مرة بشك في نفسي، بلاقيكي أول واحدة بتقولّي "أنت تقدر يا يوسف". وجودكِ جنبي بيخلّيني أقوى، وبيخلّيني أحلم أكبر، وبيخلّيني أحاول أكتر.</p>
+      <p>بحب طيبة قلبك، وحنيّتك، وطريقتك اللي بتخلّي أي مكان فيه راحة. بحب تفاصيلك الصغيرة، وكلامك، وحتى سكوتك. بحبك وأنتِ بتتكلمي بحماس، وبحبك وأنتِ هادية. بحبك في كل حالاتك.</p>
+      <p><span class="hl">أنتِ مش بس حبيبتي.. أنتِ سكن قلبي، وضحكة أيامي، وأحلى قدر ربنا كتبهولي.</span> وأنا هفضل أحبك، وأفرّحك، وأخليكِ دايمًا فخورة إني جنبك.</p>
+      <div class="love-sign">يوسف <small>بيقولها من قلبه.. وبكل حبه ليكِ 💗</small></div>
+    </div>
+  </div>
 
   <!-- شاشة التهاني -->
   <div class="celebrate" id="celebrate" role="dialog" aria-modal="true" aria-label="إجابة الحب">
@@ -469,7 +536,15 @@
     });
     document.getElementById('closeCelebrate').addEventListener('click', () => celebrate.classList.remove('show'));
     celebrate.addEventListener('click', (e) => { if (e.target === celebrate) celebrate.classList.remove('show'); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') celebrate.classList.remove('show'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { celebrate.classList.remove('show'); closeLove(); } });
+
+    // ===== رسالة الحب المنبثقة =====
+    const loveModal = document.getElementById('loveModal');
+    const openLove = () => { loveModal.classList.add('show'); document.body.style.overflow = 'hidden'; };
+    const closeLove = () => { loveModal.classList.remove('show'); if (!document.body.classList.contains('locked')) document.body.style.overflow = ''; };
+    document.getElementById('openLoveMsg').addEventListener('click', openLove);
+    document.getElementById('closeLoveMsg').addEventListener('click', closeLove);
+    loveModal.addEventListener('click', (e) => { if (e.target === loveModal) closeLove(); });
   </script>
 </body>
 </html>
