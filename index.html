@@ -722,17 +722,12 @@
       if (quizIndex >= quizQuestions.length) {
         quizBar.style.width = '100%';
         quizMeta.textContent = `خلصنا اللعبة 💗`;
-        quizBody.innerHTML = `
-          <div class="quiz-end">
-            <div class="big">🏆💖</div>
-            <h3>كسبتي قلبي.. تاني!</h3>
-            <p>جاوبتي على ${quizQuestions.length} أسئلة وجمعتي <strong>${quizScore}</strong> نقطة حب.</p>
-            <div class="quiz-hearts">💗 💗 💗 💗 💗</div>
-            <p>ومهما لعبنا.. النتيجة دايمًا واحدة: <span style="color:#a33f5f;font-weight:700">يوسف بيحب منه أكتر من أي حاجة</span>.</p>
-            <p id="quizSaveState" style="font-size:13px;color:#8a6b73;margin-top:8px;"></p>
-            <button type="button" class="quiz-restart" id="quizRestart">نلعب تاني؟ 🎮</button>
-          </div>`;
-        document.getElementById('quizRestart').addEventListener('click', () => startQuiz(true));
+        quizBody.innerHTML = '';
+      const end = document.createElement('div'); end.className='quiz-end';
+      end.innerHTML = `<div class="big">🏆💖</div><h3>كسبتي قلبي.. تاني!</h3><p>جاوبتي على ${quizQuestions.length} أسئلة وجمعتي <strong>${quizScore}</strong> نقطة حب.</p><div class="quiz-hearts">💗 💗 💗 💗 💗</div><p>ومهما لعبنا.. النتيجة دايمًا واحدة: <span style="color:#a33f5f;font-weight:700">يوسف بيحب منه أكتر من أي حاجة</span>.</p><p id="quizSaveState" style="font-size:13px;color:#8a6b73;margin-top:8px;"></p>`;
+      const restart = document.createElement('button'); restart.type='button'; restart.className='quiz-restart'; restart.id='quizRestart'; restart.textContent='نلعب تاني؟ 🎮';
+      restart.addEventListener('click', () => startQuiz(true));
+      end.appendChild(restart); quizBody.appendChild(end);
         saveQuizProgress(true);
         saveQuizState();
         return;
@@ -741,20 +736,20 @@
       quizBar.style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
       quizMeta.textContent = `سؤال ${quizIndex + 1} من ${quizQuestions.length} • نقاط الحب: ${quizScore}`;
       delete quizBody.dataset.answered;
-      quizBody.innerHTML = `
-        <h3 class="quiz-q">${item.q}</h3>
-        <div class="quiz-options">${item.options.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}">${o}</button>`).join('')}</div>
-        <button type="button" class="quiz-send-choice" id="quizSendChoice" disabled>إرسال الاختيار</button>
-        <div class="quiz-custom">
-          <div class="quiz-custom-label">أو اكتبي إجابتك بنفسك 💌</div>
-          <div class="quiz-custom-row">
-            <input type="text" class="quiz-custom-input" id="quizCustomInput" placeholder="اكتبي إجابتك هنا..." maxlength="200" />
-            <button type="button" class="quiz-custom-send" id="quizCustomSend">إرسال الإجابة</button>
-          </div>
-        </div>
-        <div class="quiz-reply" id="quizReply"></div>
-        <button type="button" class="quiz-next" id="quizNext">${quizIndex === quizQuestions.length - 1 ? 'شوفي النتيجة 💖' : 'السؤال اللي بعده ←'}</button>
-      `;
+      quizBody.innerHTML = '';
+      const h3 = document.createElement('h3'); h3.className = 'quiz-q'; h3.textContent = item.q;
+      const opts = document.createElement('div'); opts.className = 'quiz-options';
+      item.options.forEach((o) => { const b = document.createElement('button'); b.type='button'; b.className='quiz-opt'; b.textContent=o; opts.appendChild(b); });
+      const sendChoice = document.createElement('button'); sendChoice.type='button'; sendChoice.className='quiz-send-choice'; sendChoice.id='quizSendChoice'; sendChoice.disabled=true; sendChoice.textContent='إرسال الاختيار';
+      const custom = document.createElement('div'); custom.className='quiz-custom';
+      const label = document.createElement('div'); label.className='quiz-custom-label'; label.textContent='أو اكتبي إجابتك بنفسك 💌';
+      const row = document.createElement('div'); row.className='quiz-custom-row';
+      const inp = document.createElement('input'); inp.type='text'; inp.className='quiz-custom-input'; inp.id='quizCustomInput'; inp.placeholder='اكتبي إجابتك هنا...'; inp.maxLength=200;
+      const sendCustom = document.createElement('button'); sendCustom.type='button'; sendCustom.className='quiz-custom-send'; sendCustom.id='quizCustomSend'; sendCustom.textContent='إرسال الإجابة';
+      row.append(inp, sendCustom); custom.append(label, row);
+      const reply = document.createElement('div'); reply.className='quiz-reply'; reply.id='quizReply';
+      const next = document.createElement('button'); next.type='button'; next.className='quiz-next'; next.id='quizNext'; next.textContent = quizIndex === quizQuestions.length - 1 ? 'شوفي النتيجة 💖' : 'السؤال اللي بعده ←';
+      quizBody.append(h3, opts, sendChoice, custom, reply, next);
 
       function answerQuiz(text) {
         if (quizBody.dataset.answered) return;
