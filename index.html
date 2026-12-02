@@ -193,6 +193,11 @@
       background: rgba(163,63,95,.1); color: #a33f5f; cursor: pointer; white-space: nowrap;
     }
     .quiz-custom-send:disabled, .quiz-custom-input:disabled { opacity: .55; cursor: default; }
+    .quiz-send-choice {
+      margin-top: 12px; width: 100%; border: 0; border-radius: 14px; padding: 12px 16px;
+      font: inherit; font-weight: 800; background: rgba(163,63,95,.1); color: #a33f5f; cursor: pointer;
+    }
+    .quiz-send-choice:disabled { opacity: .45; cursor: default; }
     .quiz-end { text-align: center; padding: 10px 0; }
     .quiz-end .big { font-size: 52px; margin-bottom: 8px; }
     .quiz-end h3 { font-family: "Amiri", serif; font-size: clamp(30px, 6vw, 46px); color: #a33f5f; margin-bottom: 10px; }
@@ -705,11 +710,12 @@
       quizBody.innerHTML = `
         <h3 class="quiz-q">${item.q}</h3>
         <div class="quiz-options">${item.options.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}">${o}</button>`).join('')}</div>
+        <button type="button" class="quiz-send-choice" id="quizSendChoice" disabled>إرسال الاختيار</button>
         <div class="quiz-custom">
           <div class="quiz-custom-label">أو اكتبي إجابتك بنفسك 💌</div>
           <div class="quiz-custom-row">
             <input type="text" class="quiz-custom-input" id="quizCustomInput" placeholder="اكتبي إجابتك هنا..." maxlength="200" />
-            <button type="button" class="quiz-custom-send" id="quizCustomSend">إرسال</button>
+            <button type="button" class="quiz-custom-send" id="quizCustomSend">إرسال الإجابة</button>
           </div>
         </div>
         <div class="quiz-reply" id="quizReply"></div>
@@ -717,7 +723,7 @@
       `;
 
       function answerQuiz(text) {
-        if (quizBody.querySelector('.quiz-opt.selected') || quizBody.dataset.answered) return;
+        if (quizBody.dataset.answered) return;
         quizBody.dataset.answered = '1';
         quizScore++;
         quizAnswers.push({ question: item.q, answer: text, at: new Date().toISOString() });
@@ -738,17 +744,19 @@
         reply.append(chosenLine, replyLine);
         reply.classList.add('show');
         document.getElementById('quizNext').classList.add('show');
-        quizBody.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
-        const ci = document.getElementById('quizCustomInput'); if (ci) ci.disabled = true;
-        const cs = document.getElementById('quizCustomSend'); if (cs) cs.disabled = true;
+        quizBody.querySelectorAll('.quiz-opt, #quizSendChoice, #quizCustomSend, #quizCustomInput').forEach(el => el.disabled = true);
         saveQuizProgress(false);
       }
 
+      let picked = '';
       quizBody.querySelectorAll('.quiz-opt').forEach(btn => btn.addEventListener('click', () => {
         if (quizBody.dataset.answered) return;
+        quizBody.querySelectorAll('.quiz-opt').forEach(b => b.classList.remove('selected'));
         btn.classList.add('selected');
-        answerQuiz(btn.textContent);
+        picked = btn.textContent;
+        document.getElementById('quizSendChoice').disabled = false;
       }));
+      document.getElementById('quizSendChoice').addEventListener('click', () => { if (picked && !quizBody.dataset.answered) answerQuiz(picked); });
 
       const customSend = () => {
         const v = document.getElementById('quizCustomInput').value.trim();
