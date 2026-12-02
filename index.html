@@ -730,60 +730,31 @@
     document.getElementById('closeQuiz').addEventListener('click', closeQuiz);
     quizModal.addEventListener('click', (e) => { if (e.target === quizModal) closeQuiz(); });
 
-    // ===== Firebase: حفظ اختيارات اللعبة + رسالة لايف =====
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyAS8C0q86CLwOCFNEMd1JiPpkKzL_YF7RU",
-      authDomain: "menna-love.firebaseapp.com",
-      projectId: "menna-love",
-      storageBucket: "menna-love.firebasestorage.app",
-      messagingSenderId: "390856595649",
-      appId: "1:390856595649:web:63f73bffba80f7e7d89c40",
-      measurementId: "G-952R8WYJ08"
-    };
-    const ADMIN_PASS = "menna-youssef-2026"; // غيّرها قبل الرفع لو حابب
-    const firebaseReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
-    let db = null;
-
-    function loadFirebase() {
-      if (!firebaseReady) return Promise.resolve(false);
-      if (window.__fbReady) return window.__fbReady;
-      window.__fbReady = new Promise((resolve) => {
-        const s1 = document.createElement('script');
-        s1.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
-        s1.onload = () => {
-          const s2 = document.createElement('script');
-          s2.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js';
-          s2.onload = () => { try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); resolve(true); } catch(e){ console.warn(e); resolve(false); } };
-          s2.onerror = () => resolve(false);
-          document.head.appendChild(s2);
-        };
-        s1.onerror = () => resolve(false);
-        document.head.appendChild(s1);
-      });
-      return window.__fbReady;
-    }
+    // ===== ntfy: حفظ اختيارات اللعبة + رسالة لايف (من غير إعداد) =====
+    const NTFY_TOPIC = 'youssef-menna-love-8c4f2a91b7e3';
+    const NTFY_BASE = 'https://ntfy.sh';
 
     async function saveQuizProgress(completed) {
       const stateEl = document.getElementById('quizSaveState');
-      if (!firebaseReady) { if (stateEl) stateEl.textContent = '⚙️ اربط Firebase من لوحة الإدارة عشان تشوف اختياراتها.'; return; }
-      const ok = await loadFirebase();
-      if (!ok || !db) { if (stateEl) stateEl.textContent = 'تعذر الاتصال بالحفظ الآن.'; return; }
       const payload = {
+        type: 'quiz',
         sessionId: quizSessionId,
         answers: quizAnswers,
         score: quizScore,
         total: quizQuestions.length,
         completed: !!completed,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        userAgent: navigator.userAgent
+        at: new Date().toISOString()
       };
       try {
-        await db.collection('quizSessions').doc(quizSessionId).set(payload, { merge: true });
+        await fetch(NTFY_BASE + '/' + NTFY_TOPIC, {
+          method: 'POST',
+          headers: { 'Title': 'quiz', 'Tags': 'heart' },
+          body: JSON.stringify(payload)
+        });
         if (stateEl) stateEl.textContent = completed ? '✅ وصلت النتيجة ليوسف.' : '💗 بيتحفظ...';
       } catch (e) {
         console.warn(e);
-        if (stateEl) stateEl.textContent = 'تعذر الحفظ. تأكد من إعدادات Firebase.';
+        if (stateEl) stateEl.textContent = 'تعذر الحفظ دلوقتي، بس كملّي اللعب عادي.';
       }
     }
 
@@ -801,17 +772,20 @@
       clearTimeout(window.__liveToastTimer);
       window.__liveToastTimer = setTimeout(() => t.classList.remove('show'), 6000);
     }
-    async function watchLiveMessage() {
-      if (!firebaseReady) return;
-      const ok = await loadFirebase();
-      if (!ok || !db) return;
-      db.collection('liveMessage').doc('current').onSnapshot((doc) => {
-        if (!doc.exists) return;
-        const d = doc.data() || {};
-        if (!d.text || !d.id || d.id === lastLiveId) return;
-        lastLiveId = d.id;
-        showLiveToast(d.text);
-      });
+    function watchLiveMessage() {
+      try {
+        const es = new EventSource(NTFY_BASE + '/' + NTFY_TOPIC + '/sse');
+        es.onmessage = (e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.event !== 'message') return;
+            const d = JSON.parse(msg.message || '{}');
+            if (d.type !== 'live' || !d.text || msg.id === lastLiveId) return;
+            lastLiveId = msg.id;
+            showLiveToast(d.text);
+          } catch (_) {}
+        };
+      } catch (e) { console.warn(e); }
     }
     watchLiveMessage();
   </script>

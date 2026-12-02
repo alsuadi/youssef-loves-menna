@@ -28,8 +28,7 @@
     .a { font-weight:700; color:#a33f5f; margin-top:2px; }
     .pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; background:rgba(232,137,159,.12); color:#a33f5f; margin-inline-start:8px; }
     .topbar { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px; }
-    code { background:rgba(163,63,95,.08); padding:2px 6px; border-radius:6px; direction:ltr; display:inline-block; }
-    pre { white-space:pre-wrap; background:#2a101b; color:#ffe8ee; padding:14px; border-radius:12px; overflow:auto; font-size:13px; }
+    .ok { color:#1b7f3a; } .err { color:#b3261e; }
     @media (max-width: 800px) { .row { grid-template-columns:1fr; } }
   </style>
 </head>
@@ -37,34 +36,15 @@
   <div class="wrap">
     <div class="card">
       <h1>لوحة إدارة يوسف 💗</h1>
-      <p class="muted">هنا تشوف اختيارات منه في لعبة الأسئلة، وتقدر تبعتلها رسالة تظهر فوق الموقع من غير ريفريش.</p>
-    </div>
-
-    <div class="card" id="setupCard">
-      <h2>1) إعداد Firebase (مرة واحدة)</h2>
-      <p>لو لسه ما حطّيتش إعدادات Firebase في الملفات، اتبع الخطوات دي:</p>
-      <ol>
-        <li>ادخل <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase Console</a> واعمل مشروع جديد.</li>
-        <li>من <strong>Build &gt; Firestore Database</strong> اعمل قاعدة بيانات (ابدأ بـ test mode مؤقتًا، وبعدين شدّد القواعد).</li>
-        <li>من <strong>Project settings &gt; General &gt; Your apps</strong> اعمل Web App وخد الـ config.</li>
-        <li>افتح <code>index.html</code> و <code>admin.html</code> واستبدل قيم <code>FIREBASE_CONFIG</code> بالقيم الحقيقية.</li>
-      </ol>
-      <p class="muted">قواعد Firestore المقترحة للبداية (بعدين نقدر نقفلها أكتر):</p>
-      <pre>rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /quizSessions/{id} { allow read, write: if true; }
-    match /liveMessage/{id} { allow read, write: if true; }
-  }
-}</pre>
+      <p class="muted">هنا تشوف اختيارات منه في اللعبة، وتقدر تبعتلها رسالة تظهر فوق الموقع من غير ريفريش.</p>
     </div>
 
     <div class="card" id="loginCard">
-      <h2>2) دخول اللوحة</h2>
-      <p class="muted">كلمة السر الافتراضية: <code>menna-youssef-2026</code> (غيّرها في الملفين).</p>
+      <h2>دخول اللوحة</h2>
+      <p class="muted">كلمة السر: <code>menna-youssef-2026</code></p>
       <input id="pass" type="password" placeholder="كلمة السر" />
       <button id="loginBtn">دخول</button>
-      <p id="loginErr" class="muted" style="color:#b3261e"></p>
+      <p id="loginErr" class="muted err"></p>
     </div>
 
     <div id="app" class="hidden">
@@ -72,13 +52,13 @@ service cloud.firestore {
         <div class="card">
           <h2>ابعت رسالة لمّنه فوق الموقع 💬</h2>
           <p class="muted">هتظهر لها فوق الصفحة فورًا من غير ما تعمل ريفريش (لو الموقع مفتوح عندها).</p>
-          <textarea id="liveText" rows="3" placeholder="مثال: بحبك يا منه ❤️">بحبك يا منه ❤️</textarea>
+          <textarea id="liveText" rows="3" placeholder="اكتب رسالة...">بحبك يا منه ❤️</textarea>
           <button id="sendLive">إرسال الرسالة الآن</button>
           <p id="liveState" class="muted"></p>
         </div>
         <div class="card">
           <h2>الحالة</h2>
-          <p id="fbState" class="muted">جارِ الاتصال بـ Firebase...</p>
+          <p id="status" class="muted">جارِ الاتصال...</p>
           <button class="alt" id="refreshBtn">تحديث النتائج</button>
         </div>
       </div>
@@ -94,124 +74,106 @@ service cloud.firestore {
   </div>
 
   <script>
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyAS8C0q86CLwOCFNEMd1JiPpkKzL_YF7RU",
-      authDomain: "menna-love.firebaseapp.com",
-      projectId: "menna-love",
-      storageBucket: "menna-love.firebasestorage.app",
-      messagingSenderId: "390856595649",
-      appId: "1:390856595649:web:63f73bffba80f7e7d89c40",
-      measurementId: "G-952R8WYJ08"
-    };
     const ADMIN_PASS = "menna-youssef-2026";
-    const firebaseReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
-    let db = null;
+    const NTFY_TOPIC = 'youssef-menna-love-8c4f2a91b7e3';
+    const NTFY_BASE = 'https://ntfy.sh';
+    const sessions = new Map();
 
-    function loadFirebase() {
-      if (!firebaseReady) return Promise.resolve(false);
-      if (window.__fbReady) return window.__fbReady;
-      window.__fbReady = new Promise((resolve) => {
-        const s1 = document.createElement('script');
-        s1.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
-        s1.onload = () => {
-          const s2 = document.createElement('script');
-          s2.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js';
-          s2.onload = () => { try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); resolve(true); } catch(e){ console.warn(e); resolve(false); } };
-          s2.onerror = () => resolve(false);
-          document.head.appendChild(s2);
-        };
-        s1.onerror = () => resolve(false);
-        document.head.appendChild(s1);
+    function fmtTime(v) { try { return new Date(v).toLocaleString('ar-EG'); } catch { return '—'; } }
+
+    function renderSessions() {
+      const box = document.getElementById('sessions');
+      const list = [...sessions.values()].sort((a,b) => (b.updatedAt||b.at||'').localeCompare(a.updatedAt||a.at||''));
+      document.getElementById('countInfo').textContent = `${list.length} جلسة`;
+      if (!list.length) { box.textContent = 'لسه مفيش أي اختيارات متسجلة. أول ما تلعب هتظهر هنا.'; return; }
+      box.innerHTML = '';
+      list.forEach(d => {
+        const el = document.createElement('div'); el.className = 'session';
+        const title = document.createElement('h3'); title.textContent = `جلسة ${fmtTime(d.updatedAt || d.at)} `;
+        const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = d.completed ? `مكتملة • ${d.score||0}/${d.total||0}` : `جارِ اللعب • ${d.score||0}/${d.total||0}`;
+        title.appendChild(pill); el.appendChild(title);
+        const meta = document.createElement('div'); meta.className = 'muted'; meta.textContent = `Session: ${d.sessionId || '—'}`; el.appendChild(meta);
+        (d.answers || []).forEach((a, i) => {
+          const row = document.createElement('div'); row.className = 'ans';
+          const q = document.createElement('div'); q.className = 'q'; q.textContent = `${i+1}. ${a.question || ''}`;
+          const ans = document.createElement('div'); ans.className = 'a'; ans.textContent = `اختارت: ${a.answer || ''}`;
+          row.append(q, ans); el.appendChild(row);
+        });
+        if (!(d.answers || []).length) { const e = document.createElement('div'); e.className='muted'; e.style.marginTop='8px'; e.textContent='لا توجد إجابات بعد.'; el.appendChild(e); }
+        box.appendChild(el);
       });
-      return window.__fbReady;
     }
-
-    function fmtTime(ts) {
-      try {
-        const d = ts?.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
-        return d ? d.toLocaleString('ar-EG') : '—';
-      } catch { return '—'; }
-    }
-
-    const withTimeout = (p, ms = 12000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
     async function loadSessions() {
-      const box = document.getElementById('sessions');
-      const ok = await loadFirebase();
-      if (!ok || !db) { box.textContent = 'Firebase مش متوصل. حط الـ config الأول.'; document.getElementById('fbState').textContent = '❌ Firebase غير مُعدّ.'; return; }
-      document.getElementById('fbState').textContent = '✅ متصل بـ Firebase';
-      box.textContent = 'جارِ التحميل...';
+      const status = document.getElementById('status');
+      status.textContent = 'جارِ التحميل...';
       try {
-        const snap = await withTimeout(db.collection('quizSessions').orderBy('updatedAt', 'desc').limit(50).get());
-        document.getElementById('countInfo').textContent = `${snap.size} جلسة`;
-        if (snap.empty) { box.textContent = 'لسه مفيش أي اختيارات متسجلة. أول ما تلعب هتظهر هنا.'; return; }
-        box.innerHTML = '';
-        snap.forEach(doc => {
-          const d = doc.data() || {};
-          const el = document.createElement('div');
-          el.className = 'session';
-          const title = document.createElement('h3');
-          title.textContent = `جلسة ${fmtTime(d.updatedAt || d.createdAt)} `;
-          const pill = document.createElement('span');
-          pill.className = 'pill';
-          pill.textContent = d.completed ? `مكتملة • ${d.score || 0}/${d.total || 0}` : `جارِ اللعب • ${d.score || 0}/${d.total || 0}`;
-          title.appendChild(pill);
-          el.appendChild(title);
-          const meta = document.createElement('div');
-          meta.className = 'muted';
-          meta.textContent = `Session: ${d.sessionId || doc.id}`;
-          el.appendChild(meta);
-          (d.answers || []).forEach((a, i) => {
-            const row = document.createElement('div');
-            row.className = 'ans';
-            const q = document.createElement('div'); q.className = 'q'; q.textContent = `${i + 1}. ${a.question || ''}`;
-            const ans = document.createElement('div'); ans.className = 'a'; ans.textContent = `اختارت: ${a.answer || ''}`;
-            row.append(q, ans); el.appendChild(row);
-          });
-          if (!(d.answers || []).length) {
-            const empty = document.createElement('div'); empty.className = 'muted'; empty.style.marginTop = '8px'; empty.textContent = 'لا توجد إجابات بعد.'; el.appendChild(empty);
-          }
-          box.appendChild(el);
+        const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}/json?poll=1&since=24h`);
+        const text = await r.text();
+        sessions.clear();
+        text.split('\n').filter(Boolean).forEach(line => {
+          try {
+            const msg = JSON.parse(line);
+            if (msg.event !== 'message') return;
+            const d = JSON.parse(msg.message || '{}');
+            if (d.type === 'quiz' && d.sessionId) {
+              const prev = sessions.get(d.sessionId) || {};
+              sessions.set(d.sessionId, { ...prev, ...d, updatedAt: d.at || prev.updatedAt });
+            }
+          } catch (_) {}
         });
+        renderSessions();
+        status.textContent = '✅ متصل وجاهز';
       } catch (e) {
         console.warn(e);
-        const msg = e && e.message === 'timeout'
-          ? 'الطلب واخد وقت طويل. غالبًا Firestore مش مفعّل أو Rules مش منشورة.'
-          : `تعذر تحميل الجلسات (${e.code || e.message || 'خطأ'}). تأكد من Firestore Rules والـ config.`;
-        box.textContent = msg;
-        document.getElementById('fbState').textContent = '⚠️ متصل لكن القراءة فشلت';
+        status.textContent = 'تعذر تحميل النتائج. جرّب تحديث الصفحة.';
       }
+    }
+
+    function watchLive() {
+      try {
+        const es = new EventSource(`${NTFY_BASE}/${NTFY_TOPIC}/sse?since=10m`);
+        es.onopen = () => { document.getElementById('status').textContent = '✅ متصل وجاهز (لايف)'; };
+        es.onmessage = (e) => {
+          try {
+            const msg = JSON.parse(e.data);
+            if (msg.event !== 'message') return;
+            const d = JSON.parse(msg.message || '{}');
+            if (d.type === 'quiz' && d.sessionId) {
+              const prev = sessions.get(d.sessionId) || {};
+              sessions.set(d.sessionId, { ...prev, ...d, updatedAt: d.at || prev.updatedAt });
+              renderSessions();
+            }
+          } catch (_) {}
+        };
+      } catch (_) {}
     }
 
     async function sendLive() {
       const text = document.getElementById('liveText').value.trim();
       const state = document.getElementById('liveState');
       if (!text) { state.textContent = 'اكتب رسالة الأول.'; return; }
-      const ok = await loadFirebase();
-      if (!ok || !db) { state.textContent = 'Firebase مش متوصل.'; return; }
       state.textContent = 'جارِ الإرسال...';
       try {
-        await withTimeout(db.collection('liveMessage').doc('current').set({
-          id: String(Date.now()),
-          text,
-          at: firebase.firestore.FieldValue.serverTimestamp()
-        }));
-        state.textContent = '✅ اتبعتت! هتظهر لها فوق الموقع من غير ريفريش.';
+        const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}`, {
+          method: 'POST',
+          headers: { 'Title': 'live', 'Content-Type': 'text/plain' },
+          body: JSON.stringify({ type: 'live', text, at: new Date().toISOString() })
+        });
+        state.textContent = r.ok ? '✅ اتبعتت! هتظهر لها فوق الموقع من غير ريفريش.' : 'فشل الإرسال، جرّب تاني.';
       } catch (e) {
         console.warn(e);
-        state.textContent = e && e.message === 'timeout'
-          ? 'الطلب معلّق. غالبًا Firestore Database مش متفعّل أو Rules مش منشورة.'
-          : `فشل الإرسال (${e.code || e.message || 'خطأ'}). راجع Firestore Rules.`;
+        state.textContent = 'فشل الإرسال، جرّب تاني.';
       }
     }
 
-    document.getElementById('loginBtn').addEventListener('click', async () => {
+    document.getElementById('loginBtn').addEventListener('click', () => {
       const pass = document.getElementById('pass').value;
       if (pass !== ADMIN_PASS) { document.getElementById('loginErr').textContent = 'كلمة السر غلط.'; return; }
       document.getElementById('loginErr').textContent = '';
       document.getElementById('loginCard').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
-      loadSessions();
+      loadSessions(); watchLive();
     });
     document.getElementById('sendLive').addEventListener('click', sendLive);
     document.getElementById('refreshBtn').addEventListener('click', loadSessions);
