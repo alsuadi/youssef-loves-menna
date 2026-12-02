@@ -133,6 +133,8 @@ service cloud.firestore {
       } catch { return '—'; }
     }
 
+    const withTimeout = (p, ms = 12000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
     async function loadSessions() {
       const box = document.getElementById('sessions');
       const ok = await loadFirebase();
@@ -140,7 +142,7 @@ service cloud.firestore {
       document.getElementById('fbState').textContent = '✅ متصل بـ Firebase';
       box.textContent = 'جارِ التحميل...';
       try {
-        const snap = await db.collection('quizSessions').orderBy('updatedAt', 'desc').limit(50).get();
+        const snap = await withTimeout(db.collection('quizSessions').orderBy('updatedAt', 'desc').limit(50).get());
         document.getElementById('countInfo').textContent = `${snap.size} جلسة`;
         if (snap.empty) { box.textContent = 'لسه مفيش أي اختيارات متسجلة. أول ما تلعب هتظهر هنا.'; return; }
         box.innerHTML = '';
@@ -173,7 +175,11 @@ service cloud.firestore {
         });
       } catch (e) {
         console.warn(e);
-        box.textContent = 'تعذر تحميل الجلسات. تأكد من Firestore rules والـ config.';
+        const msg = e && e.message === 'timeout'
+          ? 'الطلب واخد وقت طويل. غالبًا Firestore مش مفعّل أو Rules مش منشورة.'
+          : `تعذر تحميل الجلسات (${e.code || e.message || 'خطأ'}). تأكد من Firestore Rules والـ config.`;
+        box.textContent = msg;
+        document.getElementById('fbState').textContent = '⚠️ متصل لكن القراءة فشلت';
       }
     }
 
@@ -185,15 +191,17 @@ service cloud.firestore {
       if (!ok || !db) { state.textContent = 'Firebase مش متوصل.'; return; }
       state.textContent = 'جارِ الإرسال...';
       try {
-        await db.collection('liveMessage').doc('current').set({
+        await withTimeout(db.collection('liveMessage').doc('current').set({
           id: String(Date.now()),
           text,
           at: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        }));
         state.textContent = '✅ اتبعتت! هتظهر لها فوق الموقع من غير ريفريش.';
       } catch (e) {
         console.warn(e);
-        state.textContent = 'فشل الإرسال. راجع قواعد Firestore.';
+        state.textContent = e && e.message === 'timeout'
+          ? 'الطلب معلّق. غالبًا Firestore Database مش متفعّل أو Rules مش منشورة.'
+          : `فشل الإرسال (${e.code || e.message || 'خطأ'}). راجع Firestore Rules.`;
       }
     }
 
