@@ -475,6 +475,7 @@
       <div class="msg-switch" role="tablist" aria-label="اختيار الرسالة">
         <button type="button" class="msg-tab active" data-msg="1" role="tab" aria-selected="true">رسالة رقم 1</button>
         <button type="button" class="msg-tab" data-msg="2" role="tab" aria-selected="false">رسالة رقم 2</button>
+        <button type="button" class="msg-tab" data-msg="3" role="tab" aria-selected="false">اكتبيلي رسالة 💌</button>
       </div>
 
       <div class="msg-panel active" data-msg-panel="1" role="tabpanel">
@@ -498,6 +499,20 @@
         <p><span class="hl">لو خيروني بين الدنيا كلها وبينكِ.. هختاركِ أنتِ، من غير تردد.</span> عشان أنتِ مش جزء من حياتي.. أنتِ حياتي الحلوة كلها.</p>
         <p style="text-align:center; margin-top:22px; font-weight:700; color:#a33f5f; font-size:17px;">💋 وقبل ما تقفلي الرسالة.. عايز بوسة، ووعد إنكِ هتفضلي تضحكيلي دايمًا 😘</p>
         <div class="love-sign">يوسف <small>ملكك.. وكل قلبه ليكِ 💗</small></div>
+      </div>
+
+      <div class="msg-panel" data-msg-panel="3" role="tabpanel">
+        <h2>اكتبيلي رسالة من قلبك 💌</h2>
+        <p style="text-align:center;color:#7a5a63;">نفسك تقوليلي إيه؟ اكتبي هنا وسيبيها محفوظة ليا 🤍</p>
+        <textarea id="herMsgInput" rows="6" placeholder="اكتبي رسالتك هنا يا منه..." style="width:100%;padding:14px 16px;border-radius:16px;border:1px solid rgba(163,63,95,.22);font:inherit;font-size:16px;line-height:1.9;resize:vertical;background:rgba(255,255,255,.7);color:#3a2029;"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" id="saveHerMsg" style="border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#e8899f,#c65f7c);color:#2a0d17;">احفظي الرسالة 💗</button>
+          <span id="herMsgState" style="align-self:center;font-size:14px;color:#8a6b73;"></span>
+        </div>
+        <div id="herMsgSavedWrap" style="display:none;margin-top:18px;padding:16px 18px;border-radius:16px;background:rgba(232,137,159,.08);border:1px dashed rgba(163,63,95,.25);">
+          <div style="font-size:13px;color:#8a6b73;margin-bottom:6px;">آخر رسالة محفوظة منكِ:</div>
+          <div id="herMsgSaved" style="white-space:pre-wrap;color:#6d2740;font-weight:600;line-height:1.9;"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -661,6 +676,38 @@
     document.getElementById('openLoveMsg').addEventListener('click', openLove);
     document.getElementById('closeLoveMsg').addEventListener('click', closeLove);
     loveModal.addEventListener('click', (e) => { if (e.target === loveModal) closeLove(); });
+
+    // رسالة منه المحفوظة
+    const HER_MSG_KEY = 'ym_her_message_v1';
+    const herMsgInput = document.getElementById('herMsgInput');
+    const herMsgState = document.getElementById('herMsgState');
+    const herMsgSavedWrap = document.getElementById('herMsgSavedWrap');
+    const herMsgSaved = document.getElementById('herMsgSaved');
+    function loadHerMsg() {
+      try {
+        const raw = localStorage.getItem(HER_MSG_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        herMsgInput.value = d.text || '';
+        if (d.text) { herMsgSaved.textContent = d.text; herMsgSavedWrap.style.display = 'block'; }
+      } catch {}
+    }
+    loadHerMsg();
+    document.getElementById('saveHerMsg').addEventListener('click', async () => {
+      const text = herMsgInput.value.trim();
+      if (!text) { herMsgState.textContent = 'اكتبي رسالة الأول 💌'; return; }
+      const payload = { type: 'her_message', text, at: new Date().toISOString() };
+      try { localStorage.setItem(HER_MSG_KEY, JSON.stringify(payload)); } catch {}
+      herMsgSaved.textContent = text;
+      herMsgSavedWrap.style.display = 'block';
+      herMsgState.textContent = 'جارِ الحفظ...';
+      try {
+        await fetch(NTFY_BASE + '/' + NTFY_TOPIC, { method: 'POST', headers: { 'Title': 'her_message', 'Tags': 'love_letter' }, body: JSON.stringify(payload) });
+        herMsgState.textContent = '✅ اتحفظت ووصلت ليوسف';
+      } catch (e) {
+        herMsgState.textContent = '✅ اتحفظت على الجهاز (وهتوصل لما النت يشتغل)';
+      }
+    });
 
     // ===== لعبة الأسئلة =====
     const quizModal = document.getElementById('quizModal');

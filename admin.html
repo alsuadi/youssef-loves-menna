@@ -65,6 +65,14 @@
 
       <div class="card">
         <div class="topbar">
+          <h2 style="margin:0">رسائل منه ليك 💌</h2>
+          <span class="muted" id="herCountInfo"></span>
+        </div>
+        <div id="herMessages" class="muted">جارِ التحميل...</div>
+      </div>
+
+      <div class="card">
+        <div class="topbar">
           <h2 style="margin:0">اختيارات منه في اللعبة</h2>
           <span class="muted" id="countInfo"></span>
         </div>
@@ -78,8 +86,23 @@
     const NTFY_TOPIC = 'youssef-menna-love-8c4f2a91b7e3';
     const NTFY_BASE = 'https://ntfy.sh';
     const sessions = new Map();
+    let herMessagesCache = [];
 
     function fmtTime(v) { try { return new Date(v).toLocaleString('ar-EG'); } catch { return '—'; } }
+
+    function renderHerMessages(list) {
+      herMessagesCache = (list || []).slice().sort((a,b) => (b.time||0) - (a.time||0));
+      const box = document.getElementById('herMessages');
+      document.getElementById('herCountInfo').textContent = `${herMessagesCache.length} رسالة`;
+      if (!herMessagesCache.length) { box.textContent = 'لسه مفيش رسائل من منه.'; return; }
+      box.innerHTML = '';
+      herMessagesCache.forEach(d => {
+        const el = document.createElement('div'); el.className = 'session';
+        const title = document.createElement('h3'); title.textContent = `رسالة ${fmtTime((d.time ? d.time*1000 : d.at))}`;
+        const msg = document.createElement('div'); msg.style.whiteSpace='pre-wrap'; msg.style.lineHeight='1.9'; msg.style.color='#3a2029'; msg.textContent = d.text || '';
+        el.append(title, msg); box.appendChild(el);
+      });
+    }
 
     function renderSessions() {
       const box = document.getElementById('sessions');
@@ -111,7 +134,8 @@
         const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}/json?poll=1&since=24h`);
         const text = await r.text();
         sessions.clear();
-        text.split('\n').filter(Boolean).forEach(line => {
+        const herMessages = [];
+      text.split('\n').filter(Boolean).forEach(line => {
           try {
             const msg = JSON.parse(line);
             if (msg.event !== 'message') return;
@@ -120,8 +144,12 @@
               const prev = sessions.get(d.sessionId) || {};
               sessions.set(d.sessionId, { ...prev, ...d, updatedAt: d.at || prev.updatedAt });
             }
+            if (d.type === 'her_message' && d.text) {
+              herMessages.push({ ...d, id: msg.id, time: msg.time });
+            }
           } catch (_) {}
         });
+      renderHerMessages(herMessages);
         renderSessions();
         status.textContent = '✅ متصل وجاهز';
       } catch (e) {
@@ -143,6 +171,10 @@
               const prev = sessions.get(d.sessionId) || {};
               sessions.set(d.sessionId, { ...prev, ...d, updatedAt: d.at || prev.updatedAt });
               renderSessions();
+            }
+            if (d.type === 'her_message' && d.text) {
+              const exists = herMessagesCache.some(x => x.id === msg.id);
+              if (!exists) { herMessagesCache.unshift({ ...d, id: msg.id, time: msg.time }); renderHerMessages(herMessagesCache); }
             }
           } catch (_) {}
         };
