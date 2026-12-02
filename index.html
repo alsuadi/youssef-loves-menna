@@ -701,6 +701,7 @@
       const item = quizQuestions[quizIndex];
       quizBar.style.width = `${(quizIndex / quizQuestions.length) * 100}%`;
       quizMeta.textContent = `سؤال ${quizIndex + 1} من ${quizQuestions.length} • نقاط الحب: ${quizScore}`;
+      delete quizBody.dataset.answered;
       quizBody.innerHTML = `
         <h3 class="quiz-q">${item.q}</h3>
         <div class="quiz-options">${item.options.map((o, i) => `<button type="button" class="quiz-opt" data-i="${i}">${o}</button>`).join('')}</div>
