@@ -187,6 +187,20 @@
     .quiz-end p { font-size: 17px; color: #5a3542; line-height: 1.9; margin-bottom: 12px; }
     .quiz-hearts { font-size: 28px; letter-spacing: 4px; margin: 14px 0 18px; }
     .quiz-restart { border: 0; border-radius: 999px; padding: 12px 24px; font: inherit; font-weight: 800; cursor: pointer; background: rgba(163,63,95,.1); color: #a33f5f; }
+
+    /* رسالة لايف من يوسف */
+    .live-toast {
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-24px);
+      z-index: 60; width: min(560px, calc(100% - 24px));
+      background: linear-gradient(135deg, #fffaf5, #ffe9ef);
+      color: #6d2740; border: 1px solid rgba(245,200,123,.55);
+      border-radius: 20px; padding: 16px 20px; text-align: center;
+      box-shadow: 0 18px 50px rgba(232,137,159,.28);
+      opacity: 0; pointer-events: none; transition: opacity .45s ease, transform .45s ease;
+      font-size: clamp(16px, 2.8vw, 20px); font-weight: 700;
+    }
+    .live-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .live-toast small { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #9a6475; }
     .scroll-hint {
       margin-top: auto; padding-top: 60px; font-size: 13px; color: rgba(255,247,239,.5);
       animation: bob 2s ease-in-out infinite;
@@ -344,6 +358,7 @@
 <body class="locked">
 
   <div class="hearts-bg" id="heartsBg" aria-hidden="true"></div>
+  <div class="live-toast" id="liveToast" aria-live="polite"></div>
 
   <header>
     <div class="wrap">
@@ -651,7 +666,7 @@
       { q: 'تفتكري إزاي بتشجعيني من غير ما تحسي؟ 🫶', options: ['بكلامك الحلو', 'بإيمانك بيا', 'بوجودك جنبي', 'بكل الطرق دي'], reply: 'وجودكِ في حياتي لوحده بيخليني أقوى.. أنتِ أحلى دعم ودافع ليا يا منه ✨' },
       { q: 'تفتكري أنا بحبك قد إيه؟ 🌍', options: ['كتير', 'أوي أوي', 'قد الدنيا', 'أكتر من أي كلام'], reply: 'أكتر من أي كلام يتقال.. بحبك قد السما والأرض وكل النجوم اللي فيهم ❤️' }
     ];
-    let quizIndex = 0, quizScore = 0;
+    let quizIndex = 0, quizScore = 0, quizAnswers = [], quizSessionId = null;
 
     function renderQuiz() {
       if (quizIndex >= quizQuestions.length) {
@@ -664,9 +679,11 @@
             <p>جاوبتي على ${quizQuestions.length} أسئلة وجمعتي <strong>${quizScore}</strong> نقطة حب.</p>
             <div class="quiz-hearts">💗 💗 💗 💗 💗</div>
             <p>ومهما لعبنا.. النتيجة دايمًا واحدة: <span style="color:#a33f5f;font-weight:700">يوسف بيحب منه أكتر من أي حاجة</span>.</p>
+            <p id="quizSaveState" style="font-size:13px;color:#8a6b73;margin-top:8px;"></p>
             <button type="button" class="quiz-restart" id="quizRestart">نلعب تاني؟ 🎮</button>
           </div>`;
         document.getElementById('quizRestart').addEventListener('click', startQuiz);
+        saveQuizProgress(true);
         return;
       }
       const item = quizQuestions[quizIndex];
@@ -683,6 +700,7 @@
         btn.classList.add('selected');
         quizBody.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
         quizScore++;
+        quizAnswers.push({ question: item.q, answer: btn.textContent, at: new Date().toISOString() });
         quizMeta.textContent = `سؤال ${quizIndex + 1} من ${quizQuestions.length} • نقاط الحب: ${quizScore}`;
         const reply = document.getElementById('quizReply');
         reply.innerHTML = '';
@@ -700,16 +718,99 @@
         reply.append(chosenLine, replyLine);
         reply.classList.add('show');
         document.getElementById('quizNext').classList.add('show');
+        saveQuizProgress(false);
       }));
       document.getElementById('quizNext').addEventListener('click', () => { quizIndex++; renderQuiz(); });
     }
 
-    function startQuiz() { quizIndex = 0; quizScore = 0; renderQuiz(); quizModal.querySelector('.love-modal-card').scrollTop = 0; }
+    function startQuiz() { quizIndex = 0; quizScore = 0; quizAnswers = []; quizSessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())); renderQuiz(); quizModal.querySelector('.love-modal-card').scrollTop = 0; }
     const openQuiz = () => { startQuiz(); quizModal.classList.add('show'); document.body.style.overflow = 'hidden'; };
     const closeQuiz = () => { quizModal.classList.remove('show'); if (!document.body.classList.contains('locked') && !loveModal.classList.contains('show')) document.body.style.overflow = ''; };
     document.getElementById('openQuiz').addEventListener('click', openQuiz);
     document.getElementById('closeQuiz').addEventListener('click', closeQuiz);
     quizModal.addEventListener('click', (e) => { if (e.target === quizModal) closeQuiz(); });
+
+    // ===== Firebase: حفظ اختيارات اللعبة + رسالة لايف =====
+    const FIREBASE_CONFIG = {
+      apiKey: "PASTE_API_KEY",
+      authDomain: "PASTE_PROJECT.firebaseapp.com",
+      projectId: "PASTE_PROJECT_ID",
+      appId: "PASTE_APP_ID"
+    };
+    const ADMIN_PASS = "menna-youssef-2026"; // غيّرها قبل الرفع لو حابب
+    const firebaseReady = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith("PASTE_");
+    let db = null;
+
+    function loadFirebase() {
+      if (!firebaseReady) return Promise.resolve(false);
+      if (window.__fbReady) return window.__fbReady;
+      window.__fbReady = new Promise((resolve) => {
+        const s1 = document.createElement('script');
+        s1.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+        s1.onload = () => {
+          const s2 = document.createElement('script');
+          s2.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js';
+          s2.onload = () => { try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.firestore(); resolve(true); } catch(e){ console.warn(e); resolve(false); } };
+          s2.onerror = () => resolve(false);
+          document.head.appendChild(s2);
+        };
+        s1.onerror = () => resolve(false);
+        document.head.appendChild(s1);
+      });
+      return window.__fbReady;
+    }
+
+    async function saveQuizProgress(completed) {
+      const stateEl = document.getElementById('quizSaveState');
+      if (!firebaseReady) { if (stateEl) stateEl.textContent = '⚙️ اربط Firebase من لوحة الإدارة عشان تشوف اختياراتها.'; return; }
+      const ok = await loadFirebase();
+      if (!ok || !db) { if (stateEl) stateEl.textContent = 'تعذر الاتصال بالحفظ الآن.'; return; }
+      const payload = {
+        sessionId: quizSessionId,
+        answers: quizAnswers,
+        score: quizScore,
+        total: quizQuestions.length,
+        completed: !!completed,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        userAgent: navigator.userAgent
+      };
+      try {
+        await db.collection('quizSessions').doc(quizSessionId).set(payload, { merge: true });
+        if (stateEl) stateEl.textContent = completed ? '✅ وصلت النتيجة ليوسف.' : '💗 بيتحفظ...';
+      } catch (e) {
+        console.warn(e);
+        if (stateEl) stateEl.textContent = 'تعذر الحفظ. تأكد من إعدادات Firebase.';
+      }
+    }
+
+    // رسالة لايف تظهر فورًا من غير ريفريش
+    let lastLiveId = null;
+    function showLiveToast(text) {
+      const t = document.getElementById('liveToast');
+      t.innerHTML = '';
+      const msg = document.createElement('div');
+      msg.textContent = text;
+      const sub = document.createElement('small');
+      sub.textContent = 'من يوسف 💗';
+      t.append(msg, sub);
+      t.classList.add('show');
+      clearTimeout(window.__liveToastTimer);
+      window.__liveToastTimer = setTimeout(() => t.classList.remove('show'), 6000);
+    }
+    async function watchLiveMessage() {
+      if (!firebaseReady) return;
+      const ok = await loadFirebase();
+      if (!ok || !db) return;
+      db.collection('liveMessage').doc('current').onSnapshot((doc) => {
+        if (!doc.exists) return;
+        const d = doc.data() || {};
+        if (!d.text || !d.id || d.id === lastLiveId) return;
+        lastLiveId = d.id;
+        showLiveToast(d.text);
+      });
+    }
+    watchLiveMessage();
   </script>
 </body>
 </html>
