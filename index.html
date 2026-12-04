@@ -645,6 +645,7 @@
       setTimeout(() => {
         main.hidden = false;
         document.body.classList.remove('locked');
+        document.body.style.overflow = '';
         heartSection.scrollIntoView({ behavior: 'auto', block: 'start' });
         document.body.classList.add('entered');
         gate.classList.remove('closing');
