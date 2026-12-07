@@ -50,16 +50,14 @@
     <div id="app" class="hidden">
       <div class="row">
         <div class="card">
-          <h2>ابعت رسالة لمّنه فوق الموقع 💬</h2>
-          <p class="muted">هتظهر لها فوق الصفحة فورًا من غير ما تعمل ريفريش (لو الموقع مفتوح عندها).</p>
-          <textarea id="liveText" rows="3" placeholder="اكتب رسالة...">بحبك يا منه ❤️</textarea>
-          <button id="sendLive">إرسال الرسالة الآن</button>
-          <p id="liveState" class="muted"></p>
-        </div>
-        <div class="card">
-          <h2>الحالة</h2>
-          <p id="status" class="muted">جارِ الاتصال...</p>
-          <button class="alt" id="refreshBtn">تحديث النتائج</button>
+          <h2>?????? ???? ?????</h2>
+          <p id="status" class="muted">???? ???????...</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
+            <button class="alt" id="refreshBtn">????? ???????</button>
+            <button class="alt" id="linkFileBtn">????? ??? ??? ??? ??????</button>
+            <button class="alt" id="downloadFileBtn">????? ???? JSON</button>
+          </div>
+          <p id="fileState" class="muted">??? ?????: ?? ?????. ????? ??? ??? ????? ????? ????? ??? ????????.</p>
         </div>
       </div>
 
@@ -86,17 +84,42 @@
     const NTFY_TOPIC = 'youssef-menna-love-8c4f2a91b7e3';
     const NTFY_BASE = 'https://ntfy.sh';
     const ADMIN_STORE_KEY = 'ym_admin_store_v1';
+    const ADMIN_FILE_DB = 'ym_admin_file_db_v1';
     const sessions = new Map();
     let herMessagesCache = [];
+    let logFileHandle = null;
+    let fileWriteTimer = null;
+    let lastWrittenStamp = '';
 
     function loadStore() {
-      try { return JSON.parse(localStorage.getItem(ADMIN_STORE_KEY) || '{"sessions":{},"herMessages":[]}'); } catch { return { sessions: {}, herMessages: [] }; }
+      try { return JSON.parse(localStorage.getItem(ADMIN_STORE_KEY) || '{"sessions":{},"herMessages":[],"events":[]}'); } catch { return { sessions: {}, herMessages: [], events: [] }; }
+    }
+    function buildStore() {
+      const sess = Object.fromEntries([...sessions.entries()].slice(-1000));
+      const her = herMessagesCache.slice(0, 1000);
+      const prev = loadStore();
+      const events = Array.isArray(prev.events) ? prev.events.slice(-2000) : [];
+      return { version: 1, updatedAt: new Date().toISOString(), topic: NTFY_TOPIC, sessions: sess, herMessages: her, events };
+    }
+    function addLogEvent(type, data) {
+      try {
+        const store = loadStore();
+        const events = Array.isArray(store.events) ? store.events : [];
+        const key = data.id || data.sessionId && data.updatedAt ? `${type}|${data.sessionId}|${data.updatedAt}` : `${type}|${data.at||''}|${data.text||''}|${data.sessionId||''}`;
+        if (events.some(e => e.key === key)) return;
+        events.push({ key, type, savedAt: new Date().toISOString(), at: data.at || (data.time ? new Date(data.time*1000).toISOString() : null), data });
+        while (events.length > 2000) events.shift();
+        localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify({ ...buildStore(), events }));
+        scheduleFileWrite();
+      } catch (_) {}
     }
     function saveStore() {
       try {
-        const sess = Object.fromEntries([...sessions.entries()].slice(-500));
-        const her = herMessagesCache.slice(0, 500);
-        localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify({ sessions: sess, herMessages: her }));
+        const prev = loadStore();
+        const store = buildStore();
+        store.events = Array.isArray(prev.events) ? prev.events.slice(-2000) : [];
+        localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify(store));
+        scheduleFileWrite();
       } catch (_) {}
     }
     function hydrateFromStore() {
@@ -105,6 +128,143 @@
         Object.entries(s.sessions).forEach(([k, v]) => { if (k && v) sessions.set(k, v); });
       }
       if (Array.isArray(s.herMessages)) herMessagesCache = s.herMessages;
+    }
+
+    function setFileState(msg, ok) {
+      const el = document.getElementById('fileState');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'muted ' + (ok === true ? 'ok' : ok === false ? 'err' : '');
+    }
+    function idbOpen() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(ADMIN_FILE_DB, 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore('kv'); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function idbSet(key, val) { const db = await idbOpen(); return new Promise((res, rej) => { const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(val,key); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+    async function idbGet(key) { const db = await idbOpen(); return new Promise((res, rej) => { const tx=db.transaction('kv','readonly'); const r=tx.objectStore('kv').get(key); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+    async function saveHandle(handle) { try { await idbSet('logHandle', handle); } catch (_) {} }
+    async function loadHandle() { try { return await idbGet('logHandle'); } catch (_) { return null; } }
+
+    async function ensureFilePermission(handle, write) {
+      if (!handle) return false;
+      const opts = write ? { mode: 'readwrite' } : {};
+      try {
+        if ((await handle.queryPermission(opts)) === 'granted') return true;
+        if ((await handle.requestPermission(opts)) === 'granted') return true;
+      } catch (_) {}
+      return false;
+    }
+
+    async function pickLogFile() {
+      if (!window.showSaveFilePicker) {
+        setFileState('??????? ?? ????? ??? ??? ??????. ?????? ?? "????? ???? JSON" ????? (????? ??? ???? ????? ??? ??? ??????).', false);
+        return;
+      }
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'menna-admin-log.json',
+          types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+        });
+        logFileHandle = handle;
+        await saveHandle(handle);
+        setFileState('??? ????? ?????: ' + (handle.name || 'menna-admin-log.json') + ' ? ???? ????? ??? ????????.', true);
+        await readLogFile();
+        await writeLogFile(true);
+      } catch (e) {
+        if (e && e.name !== 'AbortError') setFileState('??? ?????? ?????.', false);
+      }
+    }
+
+    function mergeStore(s) {
+      if (!s || typeof s !== 'object') return;
+      if (s.sessions && typeof s.sessions === 'object') {
+        Object.entries(s.sessions).forEach(([k, v]) => { if (k && v) sessions.set(k, { ...(sessions.get(k)||{}), ...v }); });
+      }
+      if (Array.isArray(s.herMessages)) {
+        const byKey = new Map((herMessagesCache || []).map(m => [m.id || `${m.at||''}|${m.text||''}`, m]));
+        s.herMessages.forEach(m => { const k = m.id || `${m.at||''}|${m.text||''}`; byKey.set(k, { ...(byKey.get(k)||{}), ...m }); });
+        herMessagesCache = [...byKey.values()];
+      }
+      if (Array.isArray(s.events)) {
+        const prev = loadStore();
+        const ev = Array.isArray(prev.events) ? prev.events : [];
+        const seen = new Set(ev.map(e => e.key));
+        s.events.forEach(e => { if (e && e.key && !seen.has(e.key)) { ev.push(e); seen.add(e.key); } });
+        while (ev.length > 2000) ev.shift();
+        try { localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify({ ...buildStore(), events: ev })); } catch (_) {}
+      }
+    }
+
+    async function readLogFile() {
+      if (!logFileHandle) return;
+      try {
+        const ok = await ensureFilePermission(logFileHandle, false);
+        if (!ok) return;
+        const file = await logFileHandle.getFile();
+        const text = await file.text();
+        if (!text.trim()) return;
+        const data = JSON.parse(text);
+        mergeStore(data);
+        renderHerMessages(herMessagesCache);
+        renderSessions();
+      } catch (e) { console.warn('read log failed', e); }
+    }
+
+    async function restoreLogFile() {
+      const handle = await loadHandle();
+      if (!handle) return;
+      logFileHandle = handle;
+      const ok = await ensureFilePermission(handle, true);
+      if (ok) {
+        setFileState('??? ????? ?????: ' + (handle.name || 'menna-admin-log.json') + ' ? ????? ???????? ????.', true);
+        await readLogFile();
+        await writeLogFile(true);
+      } else {
+        setFileState('?? ??? ??? ????? (' + (handle.name || 'menna-admin-log.json') + ') ?? ????? ???. ??? "????? ??? ??? ??? ??????" ???? ????? ?????.', false);
+      }
+    }
+
+    async function writeLogFile(force) {
+      if (!logFileHandle) return;
+      const store = buildStore();
+      const prev = loadStore();
+      store.events = Array.isArray(prev.events) ? prev.events.slice(-2000) : [];
+      const stamp = JSON.stringify([store.updatedAt, Object.keys(store.sessions).length, store.herMessages.length, store.events.length]);
+      if (!force && stamp === lastWrittenStamp) return;
+      try {
+        const ok = await ensureFilePermission(logFileHandle, true);
+        if (!ok) { setFileState('??? ????? ????? ??? ?????. ??? "????? ??? ??? ??? ??????" ?????.', false); return; }
+        const writable = await logFileHandle.createWritable();
+        await writable.write(JSON.stringify(store, null, 2));
+        await writable.close();
+        lastWrittenStamp = stamp;
+        setFileState('????? ?? ?????: ' + (logFileHandle.name || 'menna-admin-log.json') + ' ? ??? ????? ' + new Date().toLocaleString('ar-EG'), true);
+      } catch (e) {
+        console.warn('file write failed', e);
+        setFileState('???? ??????? ?? ??? ?????. ???? ????? ????? ????.', false);
+      }
+    }
+
+    function scheduleFileWrite() {
+      clearTimeout(fileWriteTimer);
+      fileWriteTimer = setTimeout(() => { writeLogFile(false); }, 400);
+    }
+
+    function downloadStore() {
+      const store = buildStore();
+      const prev = loadStore();
+      store.events = Array.isArray(prev.events) ? prev.events.slice(-2000) : [];
+      const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'menna-admin-log.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      setFileState('?? ????? ???? JSON. ???? ????? ???? ??? ??????.', true);
     }
 
     function fmtTime(v) { try { return new Date(v).toLocaleString('ar-EG'); } catch { return '—'; } }
@@ -170,10 +330,14 @@
             const d = JSON.parse(msg.message || '{}');
             if (d.type === 'quiz' && d.sessionId) {
               const prev = sessions.get(d.sessionId) || {};
-              sessions.set(d.sessionId, { ...prev, ...d, updatedAt: d.at || prev.updatedAt });
+              const merged = { ...prev, ...d, updatedAt: d.at || prev.updatedAt };
+              sessions.set(d.sessionId, merged);
+              addLogEvent('quiz', { ...merged, id: msg.id, time: msg.time });
             }
             if (d.type === 'her_message' && d.text) {
-              herMessages.push({ ...d, id: msg.id, time: msg.time });
+              const item = { ...d, id: msg.id, time: msg.time };
+              herMessages.push(item);
+              addLogEvent('her_message', item);
             }
           } catch (_) {}
         });
@@ -198,12 +362,15 @@
             const d = JSON.parse(msg.message || '{}');
             if (d.type === 'quiz' && d.sessionId) {
               const prev = sessions.get(d.sessionId) || {};
-              sessions.set(d.sessionId, { ...prev, ...d, updatedAt: d.at || prev.updatedAt });
+              const merged = { ...prev, ...d, updatedAt: d.at || prev.updatedAt };
+              sessions.set(d.sessionId, merged);
+              addLogEvent('quiz', { ...merged, id: msg.id, time: msg.time });
               renderSessions();
             }
             if (d.type === 'her_message' && d.text) {
-              const exists = herMessagesCache.some(x => (x.id && x.id === msg.id) || (`${x.at||''}|${x.text||''}` === `${d.at||''}|${d.text||''}`));
-              if (!exists) { herMessagesCache.unshift({ ...d, id: msg.id, time: msg.time }); renderHerMessages(herMessagesCache); }
+              const item = { ...d, id: msg.id, time: msg.time };
+              const exists = herMessagesCache.some(x => (x.id && x.id === msg.id) || (`${x.at||''}|${x.text||''}` === `${item.at||''}|${item.text||''}`));
+              if (!exists) { herMessagesCache.unshift(item); addLogEvent('her_message', item); renderHerMessages(herMessagesCache); }
             }
           } catch (_) {}
         };
@@ -241,6 +408,9 @@
     });
     document.getElementById('sendLive').addEventListener('click', sendLive);
     document.getElementById('refreshBtn').addEventListener('click', loadSessions);
+    document.getElementById('linkFileBtn').addEventListener('click', pickLogFile);
+    document.getElementById('downloadFileBtn').addEventListener('click', downloadStore);
+    restoreLogFile();
   </script>
 </body>
 </html>
