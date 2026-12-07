@@ -85,13 +85,41 @@
     const ADMIN_PASS = "menna-youssef-2026";
     const NTFY_TOPIC = 'youssef-menna-love-8c4f2a91b7e3';
     const NTFY_BASE = 'https://ntfy.sh';
+    const ADMIN_STORE_KEY = 'ym_admin_store_v1';
     const sessions = new Map();
     let herMessagesCache = [];
+
+    function loadStore() {
+      try { return JSON.parse(localStorage.getItem(ADMIN_STORE_KEY) || '{"sessions":{},"herMessages":[]}'); } catch { return { sessions: {}, herMessages: [] }; }
+    }
+    function saveStore() {
+      try {
+        const sess = Object.fromEntries([...sessions.entries()].slice(-500));
+        const her = herMessagesCache.slice(0, 500);
+        localStorage.setItem(ADMIN_STORE_KEY, JSON.stringify({ sessions: sess, herMessages: her }));
+      } catch (_) {}
+    }
+    function hydrateFromStore() {
+      const s = loadStore();
+      if (s.sessions && typeof s.sessions === 'object') {
+        Object.entries(s.sessions).forEach(([k, v]) => { if (k && v) sessions.set(k, v); });
+      }
+      if (Array.isArray(s.herMessages)) herMessagesCache = s.herMessages;
+    }
 
     function fmtTime(v) { try { return new Date(v).toLocaleString('ar-EG'); } catch { return '—'; } }
 
     function renderHerMessages(list) {
-      herMessagesCache = (list || []).slice().sort((a,b) => (b.time||0) - (a.time||0));
+      if (Array.isArray(list)) {
+        const byKey = new Map((herMessagesCache || []).map(m => [m.id || `${m.at||''}|${m.text||''}`, m]));
+        list.forEach(m => { const k = m.id || `${m.at||''}|${m.text||''}`; byKey.set(k, { ...(byKey.get(k)||{}), ...m }); });
+        herMessagesCache = [...byKey.values()];
+      }
+      const seen = new Set();
+      herMessagesCache = (herMessagesCache || []).filter(m => m && (m.text || m.at)).sort((a,b) => ((b.time||0) - (a.time||0)) || String(b.at||'').localeCompare(String(a.at||''))).filter(m => {
+        const k = m.id || `${m.at||''}|${m.text||''}`;
+        if (seen.has(k)) return false; seen.add(k); return true;
+      });
       const box = document.getElementById('herMessages');
       document.getElementById('herCountInfo').textContent = `${herMessagesCache.length} رسالة`;
       if (!herMessagesCache.length) { box.textContent = 'لسه مفيش رسائل من منه.'; return; }
@@ -102,6 +130,7 @@
         const msg = document.createElement('div'); msg.style.whiteSpace='pre-wrap'; msg.style.lineHeight='1.9'; msg.style.color='#3a2029'; msg.textContent = d.text || '';
         el.append(title, msg); box.appendChild(el);
       });
+      saveStore();
     }
 
     function renderSessions() {
@@ -133,7 +162,6 @@
       try {
         const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}/json?poll=1&since=all`);
         const text = await r.text();
-        sessions.clear();
         const herMessages = [];
       text.split('\n').filter(Boolean).forEach(line => {
           try {
@@ -151,6 +179,7 @@
         });
       renderHerMessages(herMessages);
         renderSessions();
+        saveStore();
         status.textContent = '✅ متصل وجاهز';
       } catch (e) {
         console.warn(e);
@@ -173,7 +202,7 @@
               renderSessions();
             }
             if (d.type === 'her_message' && d.text) {
-              const exists = herMessagesCache.some(x => x.id === msg.id);
+              const exists = herMessagesCache.some(x => (x.id && x.id === msg.id) || (`${x.at||''}|${x.text||''}` === `${d.at||''}|${d.text||''}`));
               if (!exists) { herMessagesCache.unshift({ ...d, id: msg.id, time: msg.time }); renderHerMessages(herMessagesCache); }
             }
           } catch (_) {}
@@ -205,6 +234,9 @@
       document.getElementById('loginErr').textContent = '';
       document.getElementById('loginCard').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
+      hydrateFromStore();
+      renderHerMessages(herMessagesCache);
+      renderSessions();
       loadSessions(); watchLive();
     });
     document.getElementById('sendLive').addEventListener('click', sendLive);
