@@ -131,7 +131,7 @@
       const status = document.getElementById('status');
       status.textContent = 'جارِ التحميل...';
       try {
-        const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}/json?poll=1&since=24h`);
+        const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}/json?poll=1&since=all`);
         const text = await r.text();
         sessions.clear();
         const herMessages = [];
@@ -160,7 +160,7 @@
 
     function watchLive() {
       try {
-        const es = new EventSource(`${NTFY_BASE}/${NTFY_TOPIC}/sse?since=10m`);
+        const es = new EventSource(`${NTFY_BASE}/${NTFY_TOPIC}/sse?since=all`);
         es.onopen = () => { document.getElementById('status').textContent = '✅ متصل وجاهز (لايف)'; };
         es.onmessage = (e) => {
           try {
