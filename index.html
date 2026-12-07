@@ -748,17 +748,18 @@
     loadHerMsg();
     document.getElementById('saveHerMsg').addEventListener('click', async () => {
       const text = herMsgInput.value.trim();
-      if (!text) { herMsgState.textContent = 'اكتبي رسالة الأول 💌'; return; }
+      if (!text) { herMsgState.textContent = '????? ????? ????? ??'; return; }
       const payload = { type: 'her_message', text, at: new Date().toISOString() };
       try { localStorage.setItem(HER_MSG_KEY, JSON.stringify(payload)); } catch {}
       herMsgSaved.textContent = text;
       herMsgSavedWrap.style.display = 'block';
-      herMsgState.textContent = 'جارِ الحفظ...';
+      herMsgState.textContent = '???? ???????...';
       try {
         await fetch(NTFY_BASE + '/' + NTFY_TOPIC, { method: 'POST', headers: { 'Title': 'her_message', 'Tags': 'love_letter' }, body: JSON.stringify(payload) });
-        herMsgState.textContent = '✅ اتحفظت ووصلت ليوسف';
+        herMsgState.textContent = '? ???? ????? ?? ???';
       } catch (e) {
-        herMsgState.textContent = '✅ اتحفظت على الجهاز (وهتوصل لما النت يشتغل)';
+        console.warn(e);
+        herMsgState.textContent = '? ?????? ??? ????? (?????? ??? ???? ????)';
       }
     });
 

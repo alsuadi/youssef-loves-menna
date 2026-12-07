@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة إدارة - يوسف ❤️ منه</title>
+  <title>لوحة مفاجأة يوسف لمنه</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root { --bg:#180c12; --card:#fff7ef; --ink:#3a2029; --rose:#e8899f; --gold:#f5c87b; --muted:#8a6b73; }
@@ -35,8 +35,8 @@
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>لوحة إدارة يوسف 💗</h1>
-      <p class="muted">هنا تشوف اختيارات منه في اللعبة، وتقدر تبعتلها رسالة تظهر فوق الموقع من غير ريفريش.</p>
+      <h1>لوحة مفاجأة يوسف 💗</h1>
+      <p class="muted">من هنا تشوف اختيارات منه في اللعبة، وتبعت لها رسالة على الموقع، وتسجل كل حاجة في ملف على جهازك.</p>
     </div>
 
     <div class="card" id="loginCard">
@@ -50,23 +50,30 @@
     <div id="app" class="hidden">
       <div class="row">
         <div class="card">
-          <h2>?????? ???? ?????</h2>
-          <p id="status" class="muted">???? ???????...</p>
+          <h2>ابعت رسالة لمنه فوق الموقع 💌</h2>
+          <p class="muted">هتظهر لها فوق الصفحة فورًا من غير ما تعمل ريفريش (لو الموقع مفتوح عندها).</p>
+          <textarea id="liveText" rows="3" placeholder="اكتب رسالة...">بحبك يا منه ❤️</textarea>
+          <button id="sendLive">إرسال الرسالة الآن</button>
+          <p id="liveState" class="muted"></p>
+        </div>
+        <div class="card">
+          <h2>الحالة وملف السجل</h2>
+          <p id="status" class="muted">جاري الاتصال...</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;">
-            <button class="alt" id="refreshBtn">????? ???????</button>
-            <button class="alt" id="linkFileBtn">????? ??? ??? ??? ??????</button>
-            <button class="alt" id="downloadFileBtn">????? ???? JSON</button>
+            <button class="alt" id="refreshBtn" type="button">تحديث النتائج</button>
+            <button class="alt" id="linkFileBtn" type="button">اختار ملف حفظ على الجهاز</button>
+            <button class="alt" id="downloadFileBtn" type="button">تنزيل نسخة JSON</button>
           </div>
-          <p id="fileState" class="muted">??? ?????: ?? ?????. ????? ??? ??? ????? ????? ????? ??? ????????.</p>
+          <p id="fileState" class="muted">ملف السجل: مش مربوط. اختار ملف مرة واحدة وهيتم الحفظ فيه تلقائيًا.</p>
         </div>
       </div>
 
       <div class="card">
         <div class="topbar">
-          <h2 style="margin:0">رسائل منه ليك 💌</h2>
+          <h2 style="margin:0">رسايل منه ليك 💬</h2>
           <span class="muted" id="herCountInfo"></span>
         </div>
-        <div id="herMessages" class="muted">جارِ التحميل...</div>
+        <div id="herMessages" class="muted">جاري التحميل...</div>
       </div>
 
       <div class="card">
@@ -74,7 +81,7 @@
           <h2 style="margin:0">اختيارات منه في اللعبة</h2>
           <span class="muted" id="countInfo"></span>
         </div>
-        <div id="sessions" class="muted">جارِ التحميل...</div>
+        <div id="sessions" class="muted">جاري التحميل...</div>
       </div>
     </div>
   </div>
@@ -105,7 +112,7 @@
       try {
         const store = loadStore();
         const events = Array.isArray(store.events) ? store.events : [];
-        const key = data.id || data.sessionId && data.updatedAt ? `${type}|${data.sessionId}|${data.updatedAt}` : `${type}|${data.at||''}|${data.text||''}|${data.sessionId||''}`;
+        const key = data.id || ((data.sessionId && data.updatedAt) ? `${type}|${data.sessionId}|${data.updatedAt}` : `${type}|${data.at||''}|${data.text||''}|${data.sessionId||''}`);
         if (events.some(e => e.key === key)) return;
         events.push({ key, type, savedAt: new Date().toISOString(), at: data.at || (data.time ? new Date(data.time*1000).toISOString() : null), data });
         while (events.length > 2000) events.shift();
@@ -160,8 +167,17 @@
     }
 
     async function pickLogFile() {
+      if (logFileHandle) {
+        const ok = await ensureFilePermission(logFileHandle, true);
+        if (ok) {
+          setFileState('ملف السجل مربوط: ' + (logFileHandle.name || 'menna-admin-log.json') + ' — الحفظ التلقائي شغال.', true);
+          await readLogFile();
+          await writeLogFile(true);
+          return;
+        }
+      }
       if (!window.showSaveFilePicker) {
-        setFileState('??????? ?? ????? ??? ??? ??????. ?????? ?? "????? ???? JSON" ????? (????? ??? ???? ????? ??? ??? ??????).', false);
+        setFileState('المتصفح لا يدعم ربط ملف تلقائي. استخدم زر "تنزيل نسخة JSON" كبديل (هينزل ملف تقدر تحتفظ بيه).', false);
         return;
       }
       try {
@@ -171,11 +187,11 @@
         });
         logFileHandle = handle;
         await saveHandle(handle);
-        setFileState('??? ????? ?????: ' + (handle.name || 'menna-admin-log.json') + ' ? ???? ????? ??? ????????.', true);
+        setFileState('ملف السجل مربوط: ' + (handle.name || 'menna-admin-log.json') + ' — هيتم الحفظ فيه تلقائيًا.', true);
         await readLogFile();
         await writeLogFile(true);
       } catch (e) {
-        if (e && e.name !== 'AbortError') setFileState('??? ?????? ?????.', false);
+        if (e && e.name !== 'AbortError') setFileState('فشل اختيار الملف.', false);
       }
     }
 
@@ -220,11 +236,11 @@
       logFileHandle = handle;
       const ok = await ensureFilePermission(handle, true);
       if (ok) {
-        setFileState('??? ????? ?????: ' + (handle.name || 'menna-admin-log.json') + ' ? ????? ???????? ????.', true);
+        setFileState('ملف السجل مربوط: ' + (handle.name || 'menna-admin-log.json') + ' — الحفظ التلقائي شغال.', true);
         await readLogFile();
         await writeLogFile(true);
       } else {
-        setFileState('?? ??? ??? ????? (' + (handle.name || 'menna-admin-log.json') + ') ?? ????? ???. ??? "????? ??? ??? ??? ??????" ???? ????? ?????.', false);
+        setFileState('في ملف سجل محفوظ (' + (handle.name || 'menna-admin-log.json') + ') بس محتاج إذن. دوس "اختار ملف حفظ على الجهاز" لتفعيل الحفظ.', false);
       }
     }
 
@@ -237,15 +253,15 @@
       if (!force && stamp === lastWrittenStamp) return;
       try {
         const ok = await ensureFilePermission(logFileHandle, true);
-        if (!ok) { setFileState('??? ????? ????? ??? ?????. ??? "????? ??? ??? ??? ??????" ?????.', false); return; }
+        if (!ok) { setFileState('ملف السجل محتاج إذن كتابة. دوس "اختار ملف حفظ على الجهاز" ووافق.', false); return; }
         const writable = await logFileHandle.createWritable();
         await writable.write(JSON.stringify(store, null, 2));
         await writable.close();
         lastWrittenStamp = stamp;
-        setFileState('????? ?? ?????: ' + (logFileHandle.name || 'menna-admin-log.json') + ' ? ??? ????? ' + new Date().toLocaleString('ar-EG'), true);
+        setFileState('محفوظ في الملف: ' + (logFileHandle.name || 'menna-admin-log.json') + ' — آخر تحديث ' + new Date().toLocaleString('ar-EG'), true);
       } catch (e) {
         console.warn('file write failed', e);
-        setFileState('???? ??????? ?? ??? ?????. ???? ????? ????? ????.', false);
+        setFileState('تعذر الكتابة في ملف السجل. جرّب تختار الملف تاني.', false);
       }
     }
 
@@ -264,10 +280,10 @@
       a.download = 'menna-admin-log.json';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      setFileState('?? ????? ???? JSON. ???? ????? ???? ??? ??????.', true);
+      setFileState('تم تنزيل نسخة JSON على الجهاز.', true);
     }
 
-    function fmtTime(v) { try { return new Date(v).toLocaleString('ar-EG'); } catch { return '—'; } }
+    function fmtTime(v) { try { return new Date(v).toLocaleString('ar-EG'); } catch { return '-'; } }
 
     function renderHerMessages(list) {
       if (Array.isArray(list)) {
@@ -295,16 +311,16 @@
 
     function renderSessions() {
       const box = document.getElementById('sessions');
-      const list = [...sessions.values()].sort((a,b) => (b.updatedAt||b.at||'').localeCompare(a.updatedAt||a.at||''));
+      const list = [...sessions.values()].sort((a,b) => String(b.updatedAt||b.at||'').localeCompare(String(a.updatedAt||a.at||'')));
       document.getElementById('countInfo').textContent = `${list.length} جلسة`;
-      if (!list.length) { box.textContent = 'لسه مفيش أي اختيارات متسجلة. أول ما تلعب هتظهر هنا.'; return; }
+      if (!list.length) { box.textContent = 'لسه مفيش أي اختيارات متسجلة. أول ما تلعب هتلاقي هنا.'; return; }
       box.innerHTML = '';
       list.forEach(d => {
         const el = document.createElement('div'); el.className = 'session';
         const title = document.createElement('h3'); title.textContent = `جلسة ${fmtTime(d.updatedAt || d.at)} `;
-        const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = d.completed ? `مكتملة • ${d.score||0}/${d.total||0}` : `جارِ اللعب • ${d.score||0}/${d.total||0}`;
+        const pill = document.createElement('span'); pill.className = 'pill'; pill.textContent = d.completed ? `مكتملة — ${d.score||0}/${d.total||0}` : `جاري اللعب — ${d.score||0}/${d.total||0}`;
         title.appendChild(pill); el.appendChild(title);
-        const meta = document.createElement('div'); meta.className = 'muted'; meta.textContent = `Session: ${d.sessionId || '—'}`; el.appendChild(meta);
+        const meta = document.createElement('div'); meta.className = 'muted'; meta.textContent = `Session: ${d.sessionId || '-'}`; el.appendChild(meta);
         (d.answers || []).forEach((a, i) => {
           const row = document.createElement('div'); row.className = 'ans';
           const q = document.createElement('div'); q.className = 'q'; q.textContent = `${i+1}. ${a.question || ''}`;
@@ -314,16 +330,17 @@
         if (!(d.answers || []).length) { const e = document.createElement('div'); e.className='muted'; e.style.marginTop='8px'; e.textContent='لا توجد إجابات بعد.'; el.appendChild(e); }
         box.appendChild(el);
       });
+      saveStore();
     }
 
     async function loadSessions() {
       const status = document.getElementById('status');
-      status.textContent = 'جارِ التحميل...';
+      status.textContent = 'جاري التحميل...';
       try {
         const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}/json?poll=1&since=all`);
         const text = await r.text();
         const herMessages = [];
-      text.split('\n').filter(Boolean).forEach(line => {
+        text.split('\n').filter(Boolean).forEach(line => {
           try {
             const msg = JSON.parse(line);
             if (msg.event !== 'message') return;
@@ -341,10 +358,10 @@
             }
           } catch (_) {}
         });
-      renderHerMessages(herMessages);
+        renderHerMessages(herMessages);
         renderSessions();
         saveStore();
-        status.textContent = '✅ متصل وجاهز';
+        status.textContent = '✅ متصل وجاهز — السجل بيتحفظ تلقائيًا';
       } catch (e) {
         console.warn(e);
         status.textContent = 'تعذر تحميل النتائج. جرّب تحديث الصفحة.';
@@ -354,7 +371,7 @@
     function watchLive() {
       try {
         const es = new EventSource(`${NTFY_BASE}/${NTFY_TOPIC}/sse?since=all`);
-        es.onopen = () => { document.getElementById('status').textContent = '✅ متصل وجاهز (لايف)'; };
+        es.onopen = () => { document.getElementById('status').textContent = '✅ متصل وجاهز (لايف) — السجل بيتحفظ تلقائيًا'; };
         es.onmessage = (e) => {
           try {
             const msg = JSON.parse(e.data);
@@ -381,7 +398,7 @@
       const text = document.getElementById('liveText').value.trim();
       const state = document.getElementById('liveState');
       if (!text) { state.textContent = 'اكتب رسالة الأول.'; return; }
-      state.textContent = 'جارِ الإرسال...';
+      state.textContent = 'جاري الإرسال...';
       try {
         const r = await fetch(`${NTFY_BASE}/${NTFY_TOPIC}`, {
           method: 'POST',
@@ -395,7 +412,7 @@
       }
     }
 
-    document.getElementById('loginBtn').addEventListener('click', () => {
+    document.getElementById('loginBtn').addEventListener('click', async () => {
       const pass = document.getElementById('pass').value;
       if (pass !== ADMIN_PASS) { document.getElementById('loginErr').textContent = 'كلمة السر غلط.'; return; }
       document.getElementById('loginErr').textContent = '';
@@ -404,13 +421,18 @@
       hydrateFromStore();
       renderHerMessages(herMessagesCache);
       renderSessions();
-      loadSessions(); watchLive();
+      await restoreLogFile();
+      loadSessions();
+      watchLive();
+    });
+
+    document.getElementById('pass').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('loginBtn').click(); }
     });
     document.getElementById('sendLive').addEventListener('click', sendLive);
     document.getElementById('refreshBtn').addEventListener('click', loadSessions);
     document.getElementById('linkFileBtn').addEventListener('click', pickLogFile);
     document.getElementById('downloadFileBtn').addEventListener('click', downloadStore);
-    restoreLogFile();
   </script>
 </body>
 </html>
