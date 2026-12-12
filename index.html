@@ -399,7 +399,7 @@
       <div class="hero-actions">
         <button type="button" class="cta" id="enterBtn">خدي جولة في قلبي 💗</button>
         <button type="button" class="cta cta-ghost" id="openLoveMsg">رسالة مخصوص ليكِ 💌</button>
-        <button type="button" class="cta cta-ghost" id="openQuiz">تعالي نلعب 🎮</button>
+        <button type="button" class="cta cta-ghost" id="openQuiz" disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed;filter:grayscale(.15);">تعالي نلعب 🎮</button>
         <button type="button" class="cta cta-ghost" id="openPhotos">صورنا 📸</button>
       </div>
       <div class="scroll-hint">دوسي على الزرار.. الباب مستنيكِ 🤍</div>
@@ -535,7 +535,20 @@
         <div class="msg-sign">آسف من قلبي.. ومصلح الغلط <span>يوسف</span></div>
       </div>
 
-      <div class="msg-panel" data-msg-panel="5" role="tabpanel">    /div>
+      <div class="msg-panel" data-msg-panel="5" role="tabpanel">
+        <h2>اكتبلي رسالة من قلبك 💌</h2>
+        <p style="text-align:center;color:#7a5a63;">نفسك تقوليلي إيه؟ اكتبي هنا وهتوصلِّي 💗</p>
+        <textarea id="herMsgInput" class="quiz-custom-input" rows="5" maxlength="2000" placeholder="اكتبي رسالتك ليوسف هنا..." style="width:100%;min-height:120px;resize:vertical;border-radius:14px;border:1px solid #f0c6d6;padding:12px 14px;font-family:Cairo,sans-serif;font-size:1rem;outline:none;"></textarea>
+        <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:12px;">
+          <button type="button" class="quiz-next" id="saveHerMsg" style="display:inline-block;">ابعتِ الرسالة 💗</button>
+          <span id="herMsgState" style="font-size:.92rem;color:#8c5f70;"></span>
+        </div>
+        <div id="herMsgSavedWrap" style="display:none;margin-top:14px;padding:12px 14px;background:#fff6fa;border:1px solid #f3dbe5;border-radius:14px;">
+          <div style="font-weight:700;color:#8a3058;margin-bottom:6px;">آخر رسالة محفوظة:</div>
+          <div id="herMsgSaved" style="white-space:pre-wrap;color:#5a3a45;line-height:1.9;"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- لعبة الأسئلة -->
@@ -745,7 +758,8 @@
       } catch {}
     }
     loadHerMsg();
-            document.getElementById('saveHerMsg').addEventListener('click', async () => {
+            const saveHerMsgBtn = document.getElementById('saveHerMsg');
+    if (saveHerMsgBtn) saveHerMsgBtn.addEventListener('click', async () => {
       const text = herMsgInput.value.trim();
       if (!text) { herMsgState.textContent = 'اكتبي رسالة الأول 💌'; return; }
       const payload = { type: 'her_message', text, at: new Date().toISOString() };
@@ -952,7 +966,7 @@
     }
     const openQuiz = () => { startQuiz(false); quizModal.classList.add('show'); document.body.style.overflow = 'hidden'; };
     const closeQuiz = () => { quizModal.classList.remove('show'); if (!document.body.classList.contains('locked') && !loveModal.classList.contains('show') && !(photosModal && photosModal.classList.contains('show'))) document.body.style.overflow = ''; };
-    document.getElementById('openQuiz').addEventListener('click', openQuiz);
+    const openQuizBtn = document.getElementById('openQuiz'); if (openQuizBtn && !openQuizBtn.disabled) openQuizBtn.addEventListener('click', openQuiz);
     document.getElementById('closeQuiz').addEventListener('click', closeQuiz);
     quizModal.addEventListener('click', (e) => { if (e.target === quizModal) closeQuiz(); });
 
