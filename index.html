@@ -486,7 +486,7 @@
       <div class="msg-switch" role="tablist" aria-label="اختيار الرسالة">
         <button type="button" class="msg-tab active" data-msg="1" role="tab" aria-selected="true">رسالة رقم 1</button>
         <button type="button" class="msg-tab" data-msg="2" role="tab" aria-selected="false">رسالة رقم 2</button>
-        <button type="button" class="msg-tab" data-msg="3" role="tab" aria-selected="false">????? ??? 3 ??</button>
+        <button type="button" class="msg-tab" data-msg="3" role="tab" aria-selected="false">رسالة رقم 3 💌</button>
         <button type="button" class="msg-tab" data-msg="4" role="tab" aria-selected="false">رسالة اعتذار 💗</button>
         <button type="button" class="msg-tab" data-msg="5" role="tab" aria-selected="false">اكتبلي رسالة 💌</button>
       </div>
@@ -745,20 +745,20 @@
       } catch {}
     }
     loadHerMsg();
-    document.getElementById('saveHerMsg').addEventListener('click', async () => {
+            document.getElementById('saveHerMsg').addEventListener('click', async () => {
       const text = herMsgInput.value.trim();
-      if (!text) { herMsgState.textContent = '????? ????? ????? ??'; return; }
+      if (!text) { herMsgState.textContent = 'اكتبي رسالة الأول 💌'; return; }
       const payload = { type: 'her_message', text, at: new Date().toISOString() };
       try { localStorage.setItem(HER_MSG_KEY, JSON.stringify(payload)); } catch {}
       herMsgSaved.textContent = text;
       herMsgSavedWrap.style.display = 'block';
-      herMsgState.textContent = '???? ???????...';
+      herMsgState.textContent = 'جاري الإرسال...';
       try {
         const chunkSize = 1500;
         const chunks = [];
         for (let i = 0; i < text.length; i += chunkSize) chunks.push(text.slice(i, i + chunkSize));
         for (let i = 0; i < chunks.length; i++) {
-          const partText = chunks.length > 1 ? ('(??? ' + (i+1) + '/' + chunks.length + ')\n' + chunks[i]) : chunks[i];
+          const partText = chunks.length > 1 ? ('(جزء ' + (i+1) + '/' + chunks.length + ')\n' + chunks[i]) : chunks[i];
           const body = JSON.stringify({ type: 'her_message', text: partText, at: new Date().toISOString(), part: i+1, parts: chunks.length });
           const r = await fetch(NTFY_BASE + '/' + NTFY_TOPIC, { method: 'POST', headers: { 'Title': 'her_message', 'Tags': 'love_letter', 'Content-Type': 'text/plain; charset=utf-8' }, body });
           if (!r.ok) {
@@ -766,10 +766,10 @@
             throw new Error('HTTP ' + r.status + ' ' + t.slice(0, 120));
           }
         }
-        herMsgState.textContent = chunks.length > 1 ? ('? ???? ????? ?? ??? (' + chunks.length + ' ?????)') : '? ???? ????? ?? ???';
+        herMsgState.textContent = chunks.length > 1 ? ('✅ وصلت ليوسف يا قمر (' + chunks.length + ' أجزاء)') : '✅ وصلت ليوسف يا قمر';
       } catch (e) {
         console.warn(e);
-        herMsgState.textContent = '??????? ?????? ??? ????? ?? ??????? ????? ???: ' + (e && e.message ? e.message : '????? ????');
+        herMsgState.textContent = 'الرسالة اتحفظت على جهازك بس الإرسال للوحة فشل: ' + (e && e.message ? e.message : 'حاولي تاني');
       }
     });
 
