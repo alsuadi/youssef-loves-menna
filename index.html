@@ -399,7 +399,7 @@
       <div class="hero-actions">
         <button type="button" class="cta" id="enterBtn">خدي جولة في قلبي 💗</button>
         <button type="button" class="cta cta-ghost" id="openLoveMsg">رسالة مخصوص ليكِ 💌</button>
-        <button type="button" class="cta cta-ghost" id="openQuiz" style="display:none" aria-hidden="true">????? ???? ??</button>
+        <button type="button" class="cta cta-ghost" id="openQuiz">تعالي نلعب 🎮</button>
         <button type="button" class="cta cta-ghost" id="openPhotos">صورنا 📸</button>
       </div>
       <div class="scroll-hint">دوسي على الزرار.. الباب مستنيكِ 🤍</div>
@@ -966,7 +966,7 @@
     }
     const openQuiz = () => { startQuiz(false); quizModal.classList.add('show'); document.body.style.overflow = 'hidden'; };
     const closeQuiz = () => { quizModal.classList.remove('show'); if (!document.body.classList.contains('locked') && !loveModal.classList.contains('show') && !(photosModal && photosModal.classList.contains('show'))) document.body.style.overflow = ''; };
-    const openQuizBtn = document.getElementById('openQuiz'); if (openQuizBtn && !openQuizBtn.disabled) openQuizBtn.addEventListener('click', openQuiz);
+    document.getElementById('openQuiz').addEventListener('click', openQuiz);
     document.getElementById('closeQuiz').addEventListener('click', closeQuiz);
     quizModal.addEventListener('click', (e) => { if (e.target === quizModal) closeQuiz(); });
 
